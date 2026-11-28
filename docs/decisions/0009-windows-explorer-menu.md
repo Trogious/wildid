@@ -82,6 +82,11 @@ footer says what the run used and that nothing is saved. "Copy results" puts a t
 table on the clipboard. When the engine refuses (a model that was never downloaded), the
 window shows the engine's words and points to "WildID Setup" in the Start menu.
 
+The window is as tall as its cards need. One photo, the usual right-click, gives a small
+window; more photos let it grow, down from where it opened, to 640 pixels at normal scaling
+(less on a low screen), and from there the cards scroll. The scrollbar is shown only then.
+Once the user drags an edge or maximises the window, it keeps the size it was given.
+
 It is drawn with tkinter, which the Python that uv installs brings along, on a canvas, in the
 website's colours. No dependency was added. Thumbnails come from the loader the engine uses
 (the embedded preview for a RAW file). If tkinter cannot open a window the answers are shown
