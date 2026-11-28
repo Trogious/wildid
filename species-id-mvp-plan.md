@@ -759,8 +759,15 @@ Rules:
       uninstall (`docs/acceptance.md`, both entries of 2026-11-28). The runner found two
       faults that are fixed: Setup's registry value pointed at a `conhost.exe` that does not
       exist, and the server start opened a console window.
-      **Open:** the owner's Windows box and a person's own right-click, section G of
-      `docs/acceptance-lightroom.md`.
+    - Run on the owner's Windows 11 PC with its graphics card the same day: the installer
+      from CI, the check script, the command for one ARW and for 20 photos of mixed kinds
+      through the shell, the window at 125 % scaling, the reinstalls (`docs/acceptance.md`,
+      the third entry of 2026-11-28). It found Setup failing over the remains of an
+      uninstall made while the server ran; fixed: Setup clears an environment folder that
+      has no Python before the sync.
+      **Open:** a person's own right-click in the menu of Windows 11, 100 against 101
+      selected files, "Copy results", the drag of the window's edge, the uninstall and the
+      comparison with the plug-in: section G of `docs/acceptance-lightroom.md`.
 
 ---
 

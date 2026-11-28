@@ -63,8 +63,12 @@ still placeholders.
       identified, one of them marked "Review") would go under "Without Lightroom: right-click
       a photo"; a capture of the installer page with the box for the command would go under
       "Let it install". Both are optional. The steps are written from the installer script
-      and from what a Windows runner of GitHub showed (`docs/acceptance.md`, 2026-11-28),
-      not from a run on a photographer's PC.
+      and from what a Windows runner of GitHub showed (`docs/acceptance.md`, 2026-11-28).
+      The owner's PC ran the command through the shell the same day, so captures of the
+      window with real answers exist (the window alone, 125 % scaling: `box\twenty-final.png`
+      and `box\one-arw-warm-final.png` in the `-Shots` folder of that run), and one of the
+      installer's "Select Additional Tasks" page (`box\wizard-first-page.png`); nobody has
+      yet right-clicked in the menu of Windows 11 there.
 - [ ] `win-wizard-questions.png`: the setup wizard with its questions answered.
 - [ ] `win-wizard-done.png`: the setup wizard at "Setup complete".
 - [x] `lr-plugin-manager.png`: the Plug-in Manager with WildID installed and running.

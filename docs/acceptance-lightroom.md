@@ -371,44 +371,69 @@ uv run python -c "import json,sys; a,b=(json.load(open(p,encoding='utf-8'))['res
 - [ ] `--write-xmp --dry-run` on a folder with TIFF and PNG files: they are counted as
       unsupported, and no `.xmp` is planned next to them.
 
-## G. Right-click command in Windows Explorer (added 2026-11-28, not run on this box)
+## G. Right-click command in Windows Explorer (added 2026-11-28; run on this box the same day)
 
-ADR 0009. Built in a Linux container and run on a Windows runner of GitHub; what ran where
-is in the two entries of 2026-11-28 in `docs/acceptance.md`. Nothing below has been done on
-this box.
+ADR 0009. Built in a Linux container, run on a Windows runner of GitHub, then on this box
+through the shell by the menu entry, as a click does: the entry of 2026-11-28 "on the owner's
+Windows 11 PC" in `docs/acceptance.md` has what was seen. The boxes left open need a person at
+the screen (a real right-click, the mouse on the window, Lightroom); nothing was pressed or
+clicked on the owner's behalf. The first run found the installer failing over the remains of an
+uninstall made while the server ran; fixed the same day (Setup clears an environment folder
+that has no Python). WildID is installed and the command registered: the open items can be done
+on it as it stands.
 
-- [ ] Run the new installer over the installed WildID: a page "Select Additional Tasks" shows
+- [x] Run the new installer over the installed WildID: a page "Select Additional Tasks" shows
       the box "Add "Identify species with WildID" to the right-click menu of photo files",
-      ticked.
-- [ ] `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1 -Shots C:\Temp\wildid-smoke`
+      ticked. *2026-11-28: seen, with the installer built from the fix commit.*
+- [x] `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1 -Shots C:\Temp\wildid-smoke`
       ends with "smoke passed": the registry entries, what Explorer offers for a photo, three
       launches that become one window, no console window at any moment, the server still
       there after the window is closed, one more photo against the running server, and
       `wildid PATH --server`. It installs and removes nothing. Look at the pictures it leaves
       in the folder: here the window shows this box's own answers, with the graphics card.
+      *2026-11-28: passed; the window up 0.5 s after three launches, the bear 0.820 on CUDA.*
 - [ ] In Explorer, right-click one ARW (Windows 11: "Show more options") and choose "Identify
       species with WildID". A window opens at once and no black console window appears; the
       engine starts, the model loads, the photo gets its card. Note the seconds from the click
       to the answer with the engine stopped, and again with it running.
+      *2026-11-28, through the shell, not the menu: the window 1.0 s after the launch with the
+      engine stopped and 0.7 s with it running, the lion's card 2.1 s after the launch with it
+      running; no console window. With the engine stopped and gone (after the idle exit): the window 0.9 s after the launch; the lion's card 220 s after it when the model had to come off the disk while a video was playing on the machine, and 11 s after it on a second start right after, with the model files in the file cache. Open: the right-click in the menu itself.*
 - [ ] Select 20 photos of mixed kinds (ARW, JPEG, TIFF, PNG): one window, 20 cards in the
       order of the file names, a thumbnail on each, the status line counting up and then the
       summary. Three of the names are what the plug-in gives the same photos with its dialog
       left as it comes and no place.
+      *2026-11-28, through the shell: one window for 20 launches, the 20 cards with thumbnails
+      in the order of the names and their answers 4.4 s after the launches, "20 photos
+      identified · 9 to review"; the counting-up was over before it could be seen. Open: the
+      selection in Explorer, and the three names against the plug-in's (the same request on the
+      command line is in the log).*
 - [ ] Select 100 photos, then 101: the command is offered for 100 and not for 101 (Microsoft's
-      documented limit, tried nowhere yet).
-- [ ] The window is sharp at the display's scaling, nothing is clipped, and the taskbar shows
+      documented limit, tried nowhere yet). *A folder of 101 small JPEG copies is ready under
+      the `-Shots` folder (`photos101`).*
+- [x] The window is sharp at the display's scaling, nothing is clipped, and the taskbar shows
       WildID's emblem, not Python's. Note anything that reads badly. (The runner's screen was
       1024 by 768 at 100 %: a scaled display has not been seen.)
+      *2026-11-28: 3840 by 2160 at 125 %: sharp, nothing clipped, the emblem on the taskbar.*
 - [ ] One photo opens a small window; five or more make it grow to four cards and scroll, and
       it stays on the screen while it grows. Drag its lower edge: it keeps that height.
+      *2026-11-28: all of it seen but the drag: one photo 1025 by 421, twenty photos grew to
+      1100 inside the frame with the scrollbar and moved up to stay above the taskbar; a height
+      given by SetWindowPos stuck through seven more results. Open: the drag by the mouse.*
 - [ ] "Copy results", then paste into a spreadsheet: one row per photo, five columns.
 - [ ] With Lightroom's server running, a right-click run uses that same server: "WildID:
       server status" shows one server and the model is not loaded a second time.
-- [ ] Fifteen minutes after a right-click run with nothing else going on, the server has gone.
+      *2026-11-28: one server process served the check script, the right-click runs and the
+      command line, the model loaded once; Lightroom was closed. Open: the plug-in's dialog.*
+- [x] Fifteen minutes after a right-click run with nothing else going on, the server has gone.
+      *2026-11-28: The server that the check script's window had started, and that every run after it used, was gone 15 min after its last request (16:14:20 to 16:29:19 UTC), no process left; the next launch started a new one.*
 - [ ] Install again with the box unticked: the command is gone. Tick it again: it is back.
       Uninstall: it is gone.
-- [ ] `wildid.cmd <folder> --server` prints the blocks that `wildid.cmd <folder>` prints, and
+      *2026-11-28: unticked, the 13 entries gone; ticked, back. Open: the uninstall, left so
+      that the installation stays for the items above.*
+- [x] `wildid.cmd <folder> --server` prints the blocks that `wildid.cmd <folder>` prints, and
       the second call comes back in a fraction of the time while the server is running.
+      *2026-11-28: identical blocks for 20 photos; 1.4 s against 9.2 s.*
 
 ## When something fails
 

@@ -255,8 +255,10 @@ candidates; photos the engine flags get a "Review" mark with the reason.
 - The window is as tall as its cards need: small for one photo, growing up to four cards,
   then scrolling.
 - Run in a Linux container and on a Windows runner of GitHub, both with the real model on
-  the processor (`docs/acceptance.md`, 2026-11-28); it has not been run on a photographer's
-  PC. To check an installed WildID:
+  the processor, and on the owner's Windows 11 PC with a graphics card, where the command
+  was started through the shell by its menu entry for one RAW file and for 20 photos of
+  mixed kinds (`docs/acceptance.md`, 2026-11-28). A person's own right-click in the menu
+  of Windows 11 is still to be done. To check an installed WildID:
   `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1`.
 
 ## Offline operation and the pre-trip checklist

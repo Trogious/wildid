@@ -1913,3 +1913,96 @@ of `docs/acceptance-lightroom.md` stays open.
   Windows 11 and its "Show more options", a graphics card, a RAW file, 100 selected files, a
   display scaled above 100 %, a second monitor, a run while Lightroom's server is up, and the
   server leaving after its 15 quiet minutes.
+
+## Windows right-click command on the owner's Windows 11 PC (2026-11-28)
+
+Section G of `docs/acceptance-lightroom.md`, the same day as the two entries above. The owner's
+Windows 11 Pro PC (build 26200, an RTX 4090, one display of 3840 by 2160 pixels at 125 %
+scaling, Windows PowerShell 5.1, Lightroom Classic closed), with the installer that the release
+workflow built by hand from the commit of the entry above, then with the one it built from the
+fix below. As on the runner, the command was started through the shell by its menu entry; nobody
+right-clicked in the menu of Windows 11, so the items that need a person at the screen stay open
+(the last point). The owner was at the machine: a File Explorer window of theirs opened in front
+of the result window while the check script ran, and the window of the first cold start was
+closed from the screen while a watch was following it.
+
+- **The box first.** The repository had been re-rooted for the public release, so this
+  checkout was moved onto the new `main` (the old history kept on a local branch).
+  `uv run pytest`: 362 passed, 21 skipped (tests that want a Unix bash or the live model);
+  `ruff check` clean; the eight Lua suites pass under Lua 5.1 and LuaJIT.
+- **The installer over the remains of October's uninstall: a fault, fixed.** The October
+  acceptance had uninstalled WildID while its server was running, and
+  `%LOCALAPPDATA%\Programs\WildID\app\.venv\Scripts\pythonw.exe` had stayed behind, alone in
+  its folder. The installer's `uv sync` refused that folder after 1.5 s ("Project virtual
+  environment directory ... cannot be used because it is not a valid Python environment (no
+  Python executable was found)", exit code 2), and Setup reported success: the command was
+  registered, the launchers were there, and nothing could run, because the server launcher,
+  the plug-in's start and the right-click command all test for the very `pythonw.exe` that
+  was left behind. Setup now removes an environment folder that has no `python.exe` before
+  the sync, and logs, and tells the user when not silent, that the environment was not
+  created when it is still missing. The installer built from that commit, over the same
+  leftover made again on purpose: "removing an environment folder that has no Python" in its
+  log, the sync at exit code 0 after 8 s (uv's cache was warm), Python 3.14.9 with Tk 9.0 and
+  Pillow 13 in the environment, 13 file types registered.
+- **The check script** (`smoke.ps1 -Shots`, no `-FullCycle`, no `-Models`: the models were in
+  the caches): the registry holds the command for the 13 file types with the console host's
+  written-out path; Explorer offers it for the JPEG, the PNG and the TIFF and not for the
+  text file; the environment's `pythonw.exe` is of subsystem 3, a console program. Three
+  photos at once: one launch stayed, the window was up 0.49 s after the launches, no console
+  window at any moment; the server the window started loaded `bioclip-2` on CUDA; the window
+  closed as a person closes it, the server still answering. One photo against that server:
+  the window after 0.46 s. `wildid PATH --server --crop` on the three: *Ursus arctos* 0.820,
+  the crop 409 by 326 pixels, 0.4 s for the three through the server
+  (`device=cuda precision=tf32`), the runner's and the container's numbers to three decimals.
+  The window with sample answers at 125 %: 1025 by 421 pixels for one photo, 1025 by 863 for
+  three, 1025 by 1100 with the scrollbar for nine, 1025 by 376 for the refusal (820 and 880
+  by 1.25). "smoke passed". Its full-screen pictures show the owner's own Explorer window in
+  front of the result window; the pictures below were taken of the window alone.
+- **One ARW, the server stopped.** The window was up 1.0 s after the launch, with
+  "Collecting the selected photos…", then the engine's start; it was closed from the screen
+  before the answer, and the server it had started held the model on CUDA. With the engine stopped and gone (after the idle exit): the window 0.9 s after the launch; the lion's card 220 s after it when the model had to come off the disk while a video was playing on the machine, and 11 s after it on a second start right after, with the model files in the file cache.
+- **One ARW, the server running.** The window after 0.7 s; the card with its answer 2.1 s
+  after the launch: Lion, *Panthera leo* 0.88, "The detector found an animal (0.92); its crop
+  was identified", the thumbnail from the ARW's embedded preview. The window grew from 423 to
+  468 pixels (outer) as the card filled.
+- **20 photos of mixed kinds** (8 ARW, 2 DNG, 2 TIFF of 72 and 183 MB, 6 JPEG, 2 PNG, copies
+  of the owner's samples): the 20 launches went out within 1.1 s; one window at 0.7 s and one
+  launch left after 17 s; the 20 cards had their answers 4.4 s after the launches, "20 photos
+  identified · 9 to review", the cards in the order of the file names, a thumbnail on each
+  (the embedded preview for the RAW files), "Review: low score" where the score is under 0.5.
+  While it was still small the window had been moved to the lower part of the screen (its
+  lower edge at 2010 of 2160 pixels); as the answers came it grew to its four-card height,
+  1100 pixels inside the frame, and moved up so that it ended above the taskbar; the cards
+  scroll. Sharp text in the system font at 125 %, the emblem in the title bar and on the
+  taskbar as a program of its own. Among the answers: *Cryptoprocta ferox* 0.990 and 0.968
+  for the two fossas, *Fratercula arctica* 0.826 for the puffin PNG, *Connochaetes taurinus*
+  0.949, *Panthera leo* 0.882 (ARW) and 0.970 (TIFF), *Diceros bicornis* 0.662, the veiled
+  chameleon ARW 0.182 and the crocodile ARW 0.327 to review with no animal detected. The same
+  request on the command line, `--server --crop --k 3` on the folder, printed the same names
+  and scores for the 20 in 1.9 s through the server.
+- **A height given by hand sticks** (sample answers, no server): two cards, 1025 by 642;
+  the window given 150 pixels more through SetWindowPos, which reaches it as the Configure
+  event a drag of the lower edge produces: 1025 by 792, and after seven more results it is
+  still 1025 by 792 with the scrollbar. No mouse was dragged: nothing was injected into the
+  owner's keyboard or mouse while they worked.
+- **The command line through the installed launcher** on the 20: `wildid.cmd <folder>
+  --server` 1.7 s, and again 1.4 s; `wildid.cmd <folder>` 9.2 s with the model loaded in the
+  process; the header line and every block identical between the two.
+- **One server for all of it.** The check script's runs, the right-click runs and the command
+  line went to one server process, and the model was loaded once (the server started by the
+  window answered the command line, and the one started by the command line answered the
+  windows).
+- **Reinstalls.** Over the installation, silently: the box unticked removes the command for
+  all 13 file types; ticked again brings it back, with the same command string. Not silent:
+  Setup opens on "Select Additional Tasks" with the box "Add "Identify species with WildID"
+  to the right-click menu of photo files" ticked (a picture was taken, and Setup was ended
+  before it installed anything). The uninstall was not run: the installation stays on the
+  owner's PC for the items below.
+- **The idle exit.** The server that the check script's window had started, and that every run after it used, was gone 15 min after its last request (16:14:20 to 16:29:19 UTC), no process left; the next launch started a new one.
+- **Not done here, for the owner at the screen** (section G keeps their boxes open): a
+  person's own right-click in the menu of Windows 11 and its "Show more options"; 100
+  against 101 selected files (a folder of 101 small JPEG copies is ready in the `-Shots`
+  folder); "Copy results" and the paste into a spreadsheet; a drag of the window's edge by
+  the mouse; the status line counting up (the 20 answers came within 4 s); the three names
+  against the plug-in's for the same photos; "WildID: server status" in Lightroom while a
+  right-click run uses its server; the uninstall; a second monitor.

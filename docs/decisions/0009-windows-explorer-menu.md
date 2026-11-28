@@ -137,8 +137,17 @@ exit 2.
   --server`, the reinstall with the box unticked and ticked, and the uninstall. Two faults
   were found there and fixed: the registry value Windows rewrote, and a console window
   from the server start. The pictures of the window on Windows were looked at.
-- Not anywhere yet: the owner's Windows box, a person's own right-click with the menu of
-  Windows 11 in front of them, a graphics card, RAW files through the command on Windows,
-  100 selected files, a scaled display. Those are section G of
-  `docs/acceptance-lightroom.md`; what ran where is in the two entries of 2026-11-28 in
-  `docs/acceptance.md`.
+- On the owner's Windows 11 PC, the same day, with the installer from CI: the check script
+  passed; the command started through the shell by its menu entry for one ARW (the window
+  1.0 s after the launch with the engine stopped, 0.7 s with it running, the answer 2.1 s
+  after the launch) and for 20 photos of mixed kinds (one window, the 20 cards answered
+  4.4 s after the launches, grown to four cards and lifted off the taskbar); the window
+  sharp at 125 % scaling on a 3840 by 2160 display; the reinstalls with the box unticked
+  and ticked. The run found Setup failing over the remains of an uninstall made while the
+  server ran (an environment folder with only `pythonw.exe`, which uv refuses): Setup now
+  clears such a folder before the sync (`installer/README.md`).
+- Not anywhere yet: a person's own right-click with the menu of Windows 11 in front of
+  them, 100 against 101 selected files, "Copy results" and the paste, a drag of the
+  window's edge, a run while Lightroom's server is up with its status dialog, a second
+  monitor. Those are the open boxes of section G of `docs/acceptance-lightroom.md`; what
+  ran where is in the three entries of 2026-11-28 in `docs/acceptance.md`.
