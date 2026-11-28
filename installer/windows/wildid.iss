@@ -106,6 +106,8 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.I
 [Run]
 ; Resolve the locked Python environment (uv also provisions the pinned Python itself).
 ; PyTorch is several GB: needs the network; progress shows in the console window.
+; An environment folder left without a Python (see ClearBrokenEnvironment) is removed
+; before this runs: uv refuses such a folder instead of creating the environment anew.
 Filename: "{app}\uv.exe"; Parameters: "sync --frozen --project ""{app}\app"""; \
   StatusMsg: "Installing the Python environment (several GB, needs the network)..."; \
   Flags: waituntilterminated
@@ -154,12 +156,44 @@ begin
   end;
 end;
 
+{ The environment folder as an uninstall leaves it when the WildID server was running: the
+  files in use stay behind, Scripts\pythonw.exe among them, and the next installation's
+  uv sync then refuses the folder ("not a valid Python environment": no python.exe) instead
+  of creating the environment anew, while Setup reports success. Seen on 2026-11-28 when
+  installing over the remains of an installation removed a month before. A folder that holds
+  a python.exe is left to uv. }
+procedure ClearBrokenEnvironment();
+var
+  Venv: String;
+begin
+  Venv := ExpandConstant('{app}\app\.venv');
+  if DirExists(Venv) and not FileExists(Venv + '\Scripts\python.exe') then
+  begin
+    Log('WildID: removing an environment folder that has no Python: ' + Venv);
+    if not DelTree(Venv, True, True, True) then
+      Log('WildID: could not remove ' + Venv + ' (a file in use?); uv sync will refuse it');
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   PluginDir, Content: String;
 begin
+  if CurStep = ssInstall then
+    ClearBrokenEnvironment();
   if CurStep = ssPostInstall then
   begin
+    { The [Run] entry has created the environment by now. Setup cannot fail on a [Run]
+      exit code, so when it is not there (no network, a folder that could not be cleared)
+      say so here instead of reporting success. }
+    if not FileExists(ExpandConstant('{app}\app\.venv\Scripts\python.exe')) then
+    begin
+      Log('WildID: the Python environment was not created (uv sync failed)');
+      if not WizardSilent() then
+        MsgBox('The Python environment could not be installed.' + #13#10#13#10
+          + 'Check the network connection, then start "WildID Setup" from the Start menu: '
+          + 'it installs the environment again.', mbError, MB_OK);
+    end;
     if not WizardIsTaskSelected('explorermenu') then
       RemoveExplorerMenu();
     { engine.json tells the Lightroom plugin where the engine and its cache live. }

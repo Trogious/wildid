@@ -320,9 +320,11 @@ function Install-Wildid([string[]]$extra) {
         if (Test-Path $log) { Get-Content $log -Tail 60 }
         throw ("the installer ended with exit code " + $process.ExitCode)
     }
-    if (-not (Test-Path $pyw)) {
+    # python.exe, not pythonw.exe: an uninstall while the server ran leaves a pythonw.exe
+    # behind in a folder that is no environment (and that the installer now clears first)
+    if (-not (Test-Path $py)) {
         if (Test-Path $log) { Get-Content $log -Tail 80 }
-        throw "the environment was not created: $pyw"
+        throw "the environment was not created: $py"
     }
 }
 
@@ -343,8 +345,8 @@ if ($FullCycle) {
     }
     Step "install silently; the box for the right-click command is ticked by default"
     Install-Wildid @()
-} elseif (-not (Test-Path $pyw)) {
-    throw "WildID is not installed at $app. Install it first; -FullCycle is for throw-away machines only."
+} elseif (-not (Test-Path $py)) {
+    throw "WildID is not installed at $app (no $py). Install it first; -FullCycle is for throw-away machines only."
 }
 
 Check "the registry holds the command for every file type the engine reads" { Assert-Registered }

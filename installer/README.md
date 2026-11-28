@@ -78,6 +78,15 @@ ticked, and **uninstalls WildID**: that mode is for a throw-away machine, and
   at all (`DETACHED_PROCESS`), the launcher hands its console program a new console with a
   window, which stayed open for as long as the server ran. Found by the second run of
   `smoke.ps1` on a runner (2026-11-28).
+- Uninstalling while the WildID server is running leaves the files in use behind, among
+  them `app\.venv\Scripts\pythonw.exe`, in a folder that is no longer a Python environment.
+  uv refuses such a folder ("not a valid Python environment") instead of creating the
+  environment anew, and Setup cannot fail on a `[Run]` exit code, so the next installation
+  would report success with no environment and every launcher broken. Setup therefore
+  removes an environment folder that has no `python.exe` before `uv sync`
+  (`ClearBrokenEnvironment`), and says so at the end when the environment is still missing.
+  Found on 2026-11-28, installing over the remains of an installation removed a month
+  before.
 - Setup is a 32-bit program. A registry value that begins with `%SystemRoot%\System32` is
   rewritten to `SysWOW64` by Windows when such a program stores it, and `{sys}` is `SysWOW64`
   for it too. The command above is therefore written with the path spelled out and quoted

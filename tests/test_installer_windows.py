@@ -87,6 +87,26 @@ def test_the_command_starts_a_module_that_exists_with_the_interpreter_the_server
     assert r"app\.venv\Scripts\pythonw.exe" in launcher
 
 
+def test_an_environment_folder_without_a_python_is_cleared_before_uv_sync():
+    # An uninstall while the server ran leaves Scripts\pythonw.exe behind; uv refuses that
+    # folder ("not a valid Python environment") and Setup would still report success.
+    code = ISS.split("[Code]", 1)[1]
+    clear = code.split("procedure ClearBrokenEnvironment();", 1)[1].split("end;\n\n", 1)[0]
+    assert r"ExpandConstant('{app}\app\.venv')" in clear
+    assert r"not FileExists(Venv + '\Scripts\python.exe')" in clear  # pythonw.exe is not enough
+    assert "DelTree(Venv, True, True, True)" in clear
+    steps = code.split("procedure CurStepChanged", 1)[1]
+    before_sync, after_sync = steps.split("if CurStep = ssPostInstall then", 1)
+    assert "if CurStep = ssInstall then" in before_sync
+    assert "ClearBrokenEnvironment();" in before_sync
+    # and when the environment is still missing afterwards, the installation says so
+    assert r"not FileExists(ExpandConstant('{app}\app\.venv\Scripts\python.exe'))" in after_sync
+    assert "if not WizardSilent() then" in after_sync and "mbError" in after_sync
+    # the check script asks for the same file
+    smoke = (ROOT / "installer" / "windows" / "smoke" / "smoke.ps1").read_text(encoding="ascii")
+    assert 'throw "the environment was not created: $py"' in smoke
+
+
 def test_a_silent_installation_does_not_open_the_setup_wizard():
     (wizard,) = [parameters(line) for line in section("Run") if "wildid-setup.cmd" in line]
     assert set(wizard["Flags"].split()) == {"postinstall", "nowait", "skipifsilent"}
