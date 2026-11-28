@@ -754,8 +754,13 @@ Rules:
       Pillow only), `wildid.explorer` (what the registered command starts), `--server` on the
       command line, the `[Tasks]` and `[Registry]` entries of the installer, and
       `installer/windows/smoke/smoke.ps1` with its hand-started workflow.
-    - Run in a Linux container with the real model (`docs/acceptance.md`, 2026-11-28).
-      **Open:** everything on Windows, section G of `docs/acceptance-lightroom.md`.
+    - Run in a Linux container with the real model, then on a Windows runner of GitHub:
+      install, registry, Explorer's menu entry, the window with real answers, reinstall and
+      uninstall (`docs/acceptance.md`, both entries of 2026-11-28). The runner found two
+      faults that are fixed: Setup's registry value pointed at a `conhost.exe` that does not
+      exist, and the server start opened a console window.
+      **Open:** the owner's Windows box and a person's own right-click, section G of
+      `docs/acceptance-lightroom.md`.
 
 ---
 

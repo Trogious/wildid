@@ -1846,3 +1846,70 @@ without smooth fonts). No Windows machine is in it.
   console program, so the command goes through `conhost.exe --headless`; that was written
   without a Windows to try it on. Inno Setup was not available: the installer script was
   checked by a test that reads it, not by compiling it.
+
+## Windows right-click command on a Windows runner of GitHub (2026-11-28)
+
+ADR 0009, backlog item 15, the same day as the entry above. `installer/windows/smoke/smoke.ps1
+-FullCycle`, started by hand through `.github/workflows/windows-smoke.yml`, on GitHub's hosted
+Windows runner: Windows Server 2025 (build 26100), a desktop of 1024 by 768 at 100 % scaling,
+no graphics card. Four runs. This is a Windows machine, and it is not the owner's: section G
+of `docs/acceptance-lightroom.md` stays open.
+
+- **What the first two runs found.** In the first, Inno Setup compiled the script and the
+  silent installation went through, but the registry held `C:\Windows\SysWow64\conhost.exe`
+  where the script said `%SystemRoot%\System32\conhost.exe`: Setup is a 32-bit program and
+  Windows rewrote the value. `SysWOW64` has no `conhost.exe`, so the command would not have
+  started on anybody's machine. The path is now written out and quoted. In the second, a
+  console window stood next to the result window for as long as the server ran: the client
+  started the server with no console at all, and uv's launcher then gave the real
+  `python.exe` a new console with a window. The server now gets a console without a window
+  (`client.server_start_options`).
+- **Installation.** The installer built on the runner installs silently in about 70 s with
+  the box for the command ticked, which is the default. The registry then holds, for each
+  of the 13 file types of `constants.DEFAULT_EXTENSIONS`, the label, `MultiSelectModel` =
+  `Player` and the command
+  `"C:\Windows\System32\conhost.exe" --headless "...\pythonw.exe" -m wildid.explorer "%1"`.
+  Installing again with the box unticked removes the entries, ticking it again brings them
+  back, and the uninstaller removes them with the program folder.
+- **What Explorer offers.** Asked through the shell, a JPEG, a PNG and a TIFF list "Identify
+  species with WildID" among their commands; a text file in the same folder does not.
+- **Three photos at once, then one.** The command was started through the shell by its menu
+  entry, once per file, for three files together: one launch stayed and two left. A watch
+  on the screen every 30 ms (`watch_windows.py`) saw one new window in the 12 s that
+  followed, the result window, 1.2 to 1.6 s after the launches, and no console window at
+  any moment, neither from the command nor from the server it started. Closed as a person
+  closes it, the window went and the server was still answering five seconds later. The
+  command for one photo against that running server had its window up after 0.5 s.
+- **Without the models (third run).** The window showed the engine's refusal, "bioclip-2 is
+  not in the local Hugging Face cache", with the line that points to "WildID Setup" in the
+  Start menu; `wildid PATH --server` ended with exit code 2 and the same words.
+- **With the models (fourth run).** `wildid prefetch --model bioclip-2 --crop` first: 4.47 GB
+  in 54 s and the detector's 52 MB in 55 s. The engine, started by the window, had loaded the
+  model on the runner's processor within 20 s of the launches. The window then showed three
+  cards, the same picture as JPEG, PNG and TIFF: Brown Bear, *Ursus arctos*, 0.82, "The
+  detector found an animal (0.95); its crop was identified", with its thumbnails. The one
+  photo against the running server gave the same card in a small window. `wildid PATH
+  --server --crop` on the folder printed *Ursus arctos* 0.821 with a crop of 409 by 326 pixels
+  for each of the three, in 4.3 s through the server (`device=cpu precision=fp32`). That the
+  PNG and the TIFF give the JPEG's numbers is what the entry on PNG and TIFF input says they
+  should; here it is seen on Windows. The Linux container, also on its processor, gives that
+  picture the same three names, the same scores to three decimals (0.821, 0.068, 0.025) and
+  the same crop. That is one picture, and it says nothing about any other.
+- **The window on Windows.** Sharp text in the system font, the emblem in the title bar and
+  on the taskbar as a program of its own. With made-up answers, on that 768-pixel screen:
+  820 by 334 pixels for one photo and 820 by 302 for the refusal, neither with a scrollbar;
+  for three and for nine photos it grew to the 648 pixels that screen leaves, moved up to
+  stay on it, and scrolled. On a screen of 1080 pixels four cards fit without scrolling
+  (seen on a virtual screen under Linux only).
+- **Tests and the other jobs.** `uv run pytest`: 371 passed, 8 skipped under a virtual
+  screen, 367 passed, 12 skipped without one (the four tests that open the real window need
+  a screen). The code of the third run passed the release workflow started by hand, which
+  publishes nothing without a tag: engine tests on Linux and on macOS, the Lua tests, the
+  Windows installer, the macOS zip and its install smoke. The macOS engine tests had failed
+  once on the way, when Tk took the test run down while opening the result window on a
+  runner without a desktop; the tests that open the real window are not run on macOS since.
+- **Not seen on that runner.** A person's own right-click (the entry was started through the
+  shell, which is what a click does, but nobody looked at the menu), the short menu of
+  Windows 11 and its "Show more options", a graphics card, a RAW file, 100 selected files, a
+  display scaled above 100 %, a second monitor, a run while Lightroom's server is up, and the
+  server leaving after its 15 quiet minutes.

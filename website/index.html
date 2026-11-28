@@ -201,6 +201,7 @@
 
       <li>
         <h3>Let it install</h3>
+        <p>The installer first offers to add <strong>Identify species with WildID</strong> to the right-click menu of photo files. Keep the box ticked if you also want to <a href="#windows-right-click">identify photos from Windows Explorer</a>, and click <strong>Next</strong>.</p>
         <p>Click <strong>Install</strong>. The installer copies WildID and the Lightroom plugin, then downloads the software WildID runs on: Python and PyTorch, several GB in total. A black text window shows the progress of that download. Leave it alone until it closes by itself.</p>
         <figure class="shot">
           <img src="img/screenshots/win-installer.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The WildID installer while it installs the Python environment, with the text window that shows the download progress">
@@ -326,9 +327,14 @@
       <h3>Everyday use</h3>
       <p>You do not start anything by hand. The plugin starts the engine when you run Identify, and the engine stops by itself after 15 minutes without work, which frees the graphics card for other programs. <strong>WildID: server status…</strong> in the same menu shows whether it is running and lets you stop it at once.</p>
 
+      <h3 id="windows-right-click">Without Lightroom: right-click a photo</h3>
+      <p>In Windows Explorer, select one photo or several, right-click and choose <strong>Identify species with WildID</strong>. On Windows 11 the command is under <strong>Show more options</strong>. It is there for JPEG, PNG, TIFF and the RAW formats, unless you unticked its box during installation.</p>
+      <p>A window opens and lists each photo with a thumbnail, the name found, its score and the next two candidates. Photos that deserve a second look carry a <strong>Review</strong> mark with the reason. The engine is the one Lightroom uses: it starts when it is needed, takes a little while to load the model the first time, and stops after 15 quiet minutes.</p>
+      <p>This is a quick look, not a catalog. A run uses BioCLIP&nbsp;2 with the animal detector and no place list, and nothing is saved: no keywords are written and no file is changed. <strong>Copy results</strong> puts the list on the clipboard. For place lists, keywords and collections, use the plugin in Lightroom. Explorer offers the command for up to 100 selected photos.</p>
+
       <h3>Updating and uninstalling</h3>
       <p>To update, download the newer installer and run it. It replaces the engine and the plugin together and keeps the downloaded models and place lists. Restart Lightroom afterwards.</p>
-      <p>To uninstall, open Windows <strong>Settings → Apps → Installed apps</strong>, find WildID and choose Uninstall. The models and place lists stay on the disk so that a later reinstall is quick. To remove them as well, delete the folders <code>%LOCALAPPDATA%\wildid</code> and <code>%USERPROFILE%\.cache\huggingface</code>. Other AI programs also use the second folder, so check it before you delete it.</p>
+      <p>To uninstall, open Windows <strong>Settings → Apps → Installed apps</strong>, find WildID and choose Uninstall. The right-click command goes with it. The models and place lists stay on the disk so that a later reinstall is quick. To remove them as well, delete the folders <code>%LOCALAPPDATA%\wildid</code> and <code>%USERPROFILE%\.cache\huggingface</code>. Other AI programs also use the second folder, so check it before you delete it.</p>
 
       <h3 id="windows-trouble">If something goes wrong</h3>
       <details>

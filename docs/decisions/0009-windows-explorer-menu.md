@@ -16,7 +16,10 @@ not changed by a line. The client (`wildid.client`, the Python twin of `WildidSe
 - refuses a server that speaks another protocol number;
 - starts the server when none answers, with the plain `wildid serve` the installed launcher
   runs: the default model, the server's own device and precision, and its idle exit after
-  15 quiet minutes;
+  15 quiet minutes. On Windows the server is given a console that has no window
+  (`client.server_start_options`), for the reason the launcher starts it hidden: started
+  with no console at all, uv's launcher hands the real `python.exe` a new console with a
+  window. The server outlives the window that started it;
 - waits for the model as the plug-in does (up to 300 s), sends its files in chunks of 24, and
   asks for a model to be loaded before the first chunk;
 - never asks the server to fetch anything: `/prefetch` is not called.
@@ -56,6 +59,8 @@ under `HKCU\Software\Classes\SystemFileAssociations\.<ext>\shell\WildID.Identify
 - A program that is started with a hidden show state has its first request to show a window
   turned into "hide" by Windows. Whether that reaches the window through the console host
   was not known when this was written, so the window asks twice (`window._show_on_windows`).
+  On the runner the window was up 0.5 to 1.6 s after the command; whether it would have
+  been without the second request was not tried.
 - `MultiSelectModel` = `Player`. By Microsoft's documentation a command of this kind is offered
   for up to 15 selected files without it and up to 100 with it; Explorer starts it once per
   file either way. The 100 has not been tried here.
@@ -123,9 +128,17 @@ exit 2.
   twice. The window's tests run against a real local server with a stand-in for the model.
 - Tkinter in that container draws with coarse bitmap fonts, so what the window looks like on
   Windows cannot be judged there.
-- On Windows nothing can be run from that container. `installer/windows/smoke/smoke.ps1`
-  checks an installed WildID (registry, what Explorer offers, the window) and, with
-  `-FullCycle` on a throw-away machine, the install, reinstall and uninstall;
-  `.github/workflows/windows-smoke.yml` runs it on a Windows runner when started by hand.
-  What those runs showed is in `docs/acceptance.md`; the owner's own Windows box and a real
-  right-click in Explorer are section G of `docs/acceptance-lightroom.md`.
+- On a Windows runner of GitHub (Windows Server 2025, no graphics card), through
+  `installer/windows/smoke/smoke.ps1 -FullCycle`, which `.github/workflows/windows-smoke.yml`
+  runs when started by hand: the silent install, the registry entries, what Explorer offers,
+  the command for three photos at once and for one, one window each time and no console
+  window at any moment, the server still there after the window is closed, the window with
+  the engine's refusal and, with the models downloaded, with real answers, `wildid PATH
+  --server`, the reinstall with the box unticked and ticked, and the uninstall. Two faults
+  were found there and fixed: the registry value Windows rewrote, and a console window
+  from the server start. The pictures of the window on Windows were looked at.
+- Not anywhere yet: the owner's Windows box, a person's own right-click with the menu of
+  Windows 11 in front of them, a graphics card, RAW files through the command on Windows,
+  100 selected files, a scaled display. Those are section G of
+  `docs/acceptance-lightroom.md`; what ran where is in the two entries of 2026-11-28 in
+  `docs/acceptance.md`.

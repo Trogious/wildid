@@ -88,6 +88,7 @@ DSC04512.ARW
           <tr><th scope="row"><code>--format json --output run.json</code></th><td>Writes one JSON document with the candidates, the review flag and the suggested keywords for every photo.</td></tr>
           <tr><th scope="row"><code>--write-xmp</code></th><td>Writes the keywords as XMP sidecars next to RAW files. See below.</td></tr>
           <tr><th scope="row"><code>--offline</code></th><td>Forbids every network call and fails at once if something is missing.</td></tr>
+          <tr><th scope="row"><code>--server</code></th><td>Sends the files to the local WildID server, the one the Lightroom plugin uses, and prints its answers. No model is loaded by the command itself, so answers come at once while the server is running; it is started if it is not. Not together with <code>--device</code>, <code>--precision</code>, <code>--workers</code>, <code>--refresh-geo</code> or <code>--write-xmp</code>.</td></tr>
         </tbody>
       </table>
     </div>

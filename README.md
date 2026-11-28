@@ -252,8 +252,11 @@ candidates; photos the engine flags get a "Review" mark with the reason.
   table on the clipboard.
 - Windows starts the command once per selected file; wildid gathers the launches into one run
   and one window. Explorer offers the command for up to 100 selected files.
-- Built and run in a Linux container with the real model (`docs/acceptance.md`); it has not
-  been run on a photographer's PC. To check an installed WildID:
+- The window is as tall as its cards need: small for one photo, growing up to four cards,
+  then scrolling.
+- Run in a Linux container and on a Windows runner of GitHub, both with the real model on
+  the processor (`docs/acceptance.md`, 2026-11-28); it has not been run on a photographer's
+  PC. To check an installed WildID:
   `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1`.
 
 ## Offline operation and the pre-trip checklist

@@ -58,6 +58,13 @@ still placeholders.
 - [ ] `win-installer.png`: the installer on its Installing page, with the black download
       window.
 - [ ] `win-installer-finish.png`: the installer's last page, with the setup wizard ticked.
+- [ ] *(added 2026-11-28)* The Windows guide now describes the right-click command and its
+      result window in words only. A capture of that window on a real PC (one or two photos
+      identified, one of them marked "Review") would go under "Without Lightroom: right-click
+      a photo"; a capture of the installer page with the box for the command would go under
+      "Let it install". Both are optional. The steps are written from the installer script
+      and from what a Windows runner of GitHub showed (`docs/acceptance.md`, 2026-11-28),
+      not from a run on a photographer's PC.
 - [ ] `win-wizard-questions.png`: the setup wizard with its questions answered.
 - [ ] `win-wizard-done.png`: the setup wizard at "Setup complete".
 - [x] `lr-plugin-manager.png`: the Plug-in Manager with WildID installed and running.
