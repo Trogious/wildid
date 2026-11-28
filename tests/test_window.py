@@ -361,6 +361,16 @@ def test_the_window_shows_a_refusal_with_its_hint(screen, running, bear_jpg):
         view.close()
 
 
+def test_a_window_that_grows_past_the_screen_moves_up_by_as_much():
+    lift = window.lift_for
+    assert lift(248, 334, 1080, 56) == 0  # one card on a 1080 screen: it fits where it is
+    assert lift(248, 859, 1080, 56) == 83  # four cards: 248 + 859 ends 83 below 1024
+    assert lift(175, 648, 768, 56) == 111  # a low screen
+    assert lift(40, 900, 768, 56) == 40  # never above the top of the screen
+    assert lift(1300, 859, 1080, 56) == 0  # on a monitor below this one: left alone
+    assert lift(-900, 859, 1080, 56) == 0  # on a monitor above: left alone
+
+
 def answers(paths: list[str]) -> dict:
     results = [
         {"path": p, "ok": True, "predictions": [prediction("Ursus arctos", "Brown Bear", 0.9)]}
@@ -389,7 +399,9 @@ def test_the_window_is_as_tall_as_its_cards_need(screen):
         many.feed("paths", paths[:2])
         pump(many, lambda: len(many.cards) == 2)
         two = many.root.winfo_height()
-        assert one._min_height < two < many._max_height and not many.scrollbar.winfo_ismapped()
+        assert one._min_height < two <= many._max_height
+        if two < many._max_height:  # a screen with room for two cards
+            assert not many.scrollbar.winfo_ismapped()
         many.feed("paths", paths)
         many.feed("results", answers(paths))
         many.feed("done")
@@ -398,6 +410,10 @@ def test_the_window_is_as_tall_as_its_cards_need(screen):
         assert many.scrollbar.winfo_ismapped()
         region = [float(v) for v in str(many.canvas.cget("scrollregion")).split()]
         assert region[3] > many.canvas.winfo_height()
+        # it grew downwards and, where the screen ended, moved up: all of it is on the screen
+        bottom = many.root.winfo_rooty() + many.root.winfo_height()
+        assert many.root.winfo_rooty() >= 0
+        assert bottom <= many.root.winfo_screenheight() - many.px(window.TASKBAR)
     finally:
         one.close()
         many.close()

@@ -15,6 +15,7 @@ import base64
 import io
 import os
 import queue
+import re
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -44,7 +45,9 @@ CARD_PAD = 14  # between a card's edge and what is in it
 MARGIN = 16  # around the cards
 GAP = 10  # between two cards
 WIDTH = 820
-MAX_HEIGHT = 640  # the window grows with its cards up to here, then the cards scroll
+MAX_HEIGHT = 880  # the window grows with its cards up to here (four cards), then they scroll
+SCREEN_ROOM = 120  # what a window at its tallest leaves of the screen's height
+TASKBAR = 56  # the window ends this far above the screen's lower edge
 
 WAITING, DONE, FAILED = "waiting", "done", "failed"
 
@@ -231,6 +234,15 @@ def results_as_text(cards: Sequence[Card]) -> str:
         else:
             lines.append(f"{card.file_name}\t\t\t\tnot identified")
     return "\n".join(lines) + "\n"
+
+
+def lift_for(top: int, height: int, screen: int, room: int) -> int:
+    """How far up a window must move to grow to `height`: its content starts at `top`, and it
+    is to end `room` above the lower edge of a screen `screen` high. 0 when it fits as it
+    stands, and 0 when it is not on that screen at all (another monitor)."""
+    if not 0 <= top < screen:
+        return 0
+    return min(top, max(0, top + height - (screen - room)))
 
 
 def error_hint(message: str) -> str:
@@ -530,21 +542,23 @@ class ResultWindow:
         self.root.bind("<End>", lambda _e: self.canvas.yview_moveto(1))
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
-        # The window is as tall as its cards need, from one card up to a cap, and it is put
-        # where it has room to grow to that cap. It follows its cards until the user gives
-        # it a height (`_on_configure`).
+        # The window is as tall as its cards need, from one card up to a cap. It opens as
+        # the small window one photo needs, a third of the way down the screen, and grows
+        # downwards (`_fit_window`). It follows its cards until the user gives it a height
+        # (`_on_configure`).
         self.root.update_idletasks()
         self._chrome = sum(w.winfo_reqheight() for w in (header, self.bar, rule, footer))
         one_card = self.px(THUMB) + 2 * self.px(CARD_PAD) + 2 * self.px(MARGIN)
-        screen = self.root.winfo_screenheight()
+        self._screen = self.root.winfo_screenheight()
         self._min_height = self._chrome + one_card
-        self._max_height = max(self._min_height, min(self.px(MAX_HEIGHT), screen - self.px(120)))
+        tallest = min(self.px(MAX_HEIGHT), self._screen - self.px(SCREEN_ROOM))
+        self._max_height = max(self._min_height, tallest)
         self._fit = True
         self._fit_height = self._min_height
         self._fit_settled = False
         width = self.px(WIDTH)
         x = max(0, (self.root.winfo_screenwidth() - width) // 2)
-        y = max(0, (screen - self._max_height) // 3)
+        y = max(0, (self._screen - self._min_height) // 3)
         self.root.geometry(f"{width}x{self._fit_height}+{x}+{y}")
         self.root.minsize(self.px(560), self._min_height)
         self.root.bind("<Configure>", self._on_configure)
@@ -769,8 +783,20 @@ class ResultWindow:
         if wanted != self._fit_height:
             self._fit_height = wanted
             self._fit_settled = False
-            self.root.geometry(f"{self.root.winfo_width()}x{wanted}")
+            self.root.geometry(self._geometry_at(wanted))
         return wanted - self._chrome
+
+    def _geometry_at(self, height: int) -> str:
+        """The window at this height. It grows downwards; where that would take it below
+        the taskbar it also moves up, by as much as is needed and no further than the top of
+        the screen."""
+        root = self.root
+        size = f"{root.winfo_width()}x{height}"
+        lift = lift_for(root.winfo_rooty(), height, self._screen, self.px(TASKBAR))
+        place = re.fullmatch(r"\d+x\d+\+(-?\d+)\+(-?\d+)", root.geometry())
+        if lift <= 0 or place is None:
+            return size
+        return f"{size}+{place.group(1)}+{int(place.group(2)) - lift}"
 
     def _on_configure(self, event) -> None:
         """Once the window has the height it was given, another height is the user's choice

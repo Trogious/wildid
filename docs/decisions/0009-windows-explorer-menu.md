@@ -83,9 +83,10 @@ table on the clipboard. When the engine refuses (a model that was never download
 window shows the engine's words and points to "WildID Setup" in the Start menu.
 
 The window is as tall as its cards need. One photo, the usual right-click, gives a small
-window; more photos let it grow, down from where it opened, to 640 pixels at normal scaling
-(less on a low screen), and from there the cards scroll. The scrollbar is shown only then.
-Once the user drags an edge or maximises the window, it keeps the size it was given.
+window a third of the way down the screen; more photos let it grow downwards, and where the
+screen ends it moves up instead. At the height of four cards (880 pixels at normal scaling,
+less on a low screen) it stops growing and the cards scroll; the scrollbar is shown only
+then. Once the user drags an edge or maximises the window, it keeps the size it was given.
 
 It is drawn with tkinter, which the Python that uv installs brings along, on a canvas, in the
 website's colours. No dependency was added. Thumbnails come from the loader the engine uses
