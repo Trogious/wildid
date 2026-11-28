@@ -267,6 +267,21 @@ def test_classify_crop_exact_is_a_setting_of_the_request(server, bear_jpg, monke
     assert loads == ["mdv6-yolov9-c"]  # the detector is loaded once for both
 
 
+def test_classify_takes_png_and_tiff(server, tmp_path):
+    # the Lightroom plug-in sends every photo of the catalog except virtual copies and videos
+    from PIL import Image
+
+    paths = []
+    for name, mode in (("screenshot.png", "RGB"), ("edit.tif", "RGB"), ("cutout.png", "RGBA")):
+        Image.new(mode, (64, 48)).save(tmp_path / name)
+        paths.append(str(tmp_path / name))
+    state, srv, _ = server
+    status, doc = call(srv, state.token, "POST", "/classify", {"paths": paths})
+    assert status == 200
+    assert [res["ok"] for res in doc["results"]] == [True, True, True]
+    assert state.clf.sizes == [(64, 48)] * 3
+
+
 def test_classify_missing_file_is_a_per_file_error(server):
     state, srv, _ = server
     status, doc = call(srv, state.token, "POST", "/classify", {"paths": ["/nope/x.jpg"]})

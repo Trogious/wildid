@@ -102,7 +102,7 @@
     <div class="how-grid">
       <div class="prose small">
         <p>WildID has two parts. A plugin inside Lightroom Classic adds the menu entries and writes results into your catalog. An engine outside Lightroom does the recognition. The plugin starts it when you need it, it keeps the model loaded while you work, and it shuts down after 15 quiet minutes so the graphics card is free again.</p>
-        <p>When you click Identify, the plugin passes the engine the file paths of the selected photos. For RAW files the engine reads the preview that the camera embedded in the file, so nothing is developed or converted. MegaDetector, an open animal detector, finds the animal and crops to it, which helps most with small and distant subjects. BioCLIP&nbsp;2 then compares the crop with the names of 867,455 taxa from the TreeOfLife-200M dataset and ranks them. If you give WildID a place, it only considers species that iNaturalist observers have recorded there, about 1,400 for Kenya.</p>
+        <p>When you click Identify, the plugin passes the engine the file paths of the selected photos. For RAW files the engine reads the preview that the camera embedded in the file, so nothing is developed or converted. A PNG or TIFF has no such preview and is read in full, which usually takes longer. MegaDetector, an open animal detector, finds the animal and crops to it, which helps most with small and distant subjects. BioCLIP&nbsp;2 then compares the crop with the names of 867,455 taxa from the TreeOfLife-200M dataset and ranks them. If you give WildID a place, it only considers species that iNaturalist observers have recorded there, about 1,400 for Kenya.</p>
         <p>The best match becomes a keyword hierarchy of class, genus and species, with the common name stored as a synonym, and the photo is filed into the matching collection. WildID flags a photo for review when the best score is low, or when the answer without the place list falls outside that list. It never changes your photo files and it uploads nothing.</p>
         <p>The default model is BioCLIP&nbsp;2, published by researchers at the Imageomics Institute. BioCLIP&nbsp;2.5, a larger model from the same team, can be chosen for each run. WildID uses both exactly as published.</p>
       </div>
@@ -353,7 +353,11 @@
       </details>
       <details>
         <summary>Some photos were skipped or failed</summary>
-        <p>WildID skips virtual copies, videos and photos whose original file is offline and has no Smart Preview. It reads JPEG and the common RAW formats: ARW, NEF, CR2, CR3, ORF, RAF, RW2 and DNG. Other file types can fail, and the summary lists them.</p>
+        <p>WildID skips virtual copies, videos and photos whose original file is offline and has no Smart Preview. It reads JPEG, PNG and TIFF files and the common RAW formats: ARW, NEF, CR2, CR3, ORF, RAF, RW2 and DNG. Other file types can fail, and the summary lists them.</p>
+      </details>
+      <details>
+        <summary>PNG and TIFF photos take longer than my RAW files</summary>
+        <p>That is expected. A RAW file carries a ready-made preview and a JPEG can be read at a reduced size, but a PNG or TIFF has to be read in full before it can be reduced. WildID reads 8-bit and 16-bit files in RGB, greyscale or CMYK. It converts an embedded colour profile such as ProPhoto RGB or Adobe RGB to sRGB, and it treats transparent areas as white. TIFF files with floating-point data are not read and are listed as failed.</p>
       </details>
       <details>
         <summary>A black window flashes when the engine starts</summary>

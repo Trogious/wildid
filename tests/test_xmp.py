@@ -232,6 +232,18 @@ def test_writer_counts_unsupported_and_rejects_bad_mode(tmp_path):
         SidecarWriter(mode="overwrite")
 
 
+def test_png_and_tiff_never_get_a_sidecar(tmp_path):
+    w = SidecarWriter(model="bioclip-2")
+    for name in ("a.png", "b.tif", "c.TIFF", "d.dng"):
+        photo = tmp_path / name
+        photo.write_bytes(b"x")
+        assert not sidecar_supported(photo)
+        assert w.process(result(str(photo))) == "unsupported"
+        assert not sidecar_path(photo).exists()
+    assert w.unsupported == 4 and w.written == 0
+    assert "4 unsupported (JPEG, PNG, TIFF and DNG embed XMP; not modified)" in w.summary()
+
+
 def test_cli_write_xmp_reports_unsupported_jpeg(fake_clf, bear_jpg, capsys):
     from wildid.cli import main
 

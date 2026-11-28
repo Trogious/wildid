@@ -1,8 +1,9 @@
 """XMP sidecar writer: pre-import keywording for Lightroom (lightroom-plugin-plan.md Phase C).
 
 Scope and safety (decisions L7/L8):
-- Sidecars are written for proprietary RAW files only. JPEG, TIFF and DNG carry XMP *inside*
-  the file — Lightroom ignores a sidecar next to them — and wildid does not modify photo files.
+- Sidecars are written for proprietary RAW files only. JPEG, PNG, TIFF and DNG carry XMP
+  *inside* the file — Lightroom ignores a sidecar next to them — and wildid does not modify
+  photo files.
 - This is a pre-import tool. A sidecar of an already-imported photo also holds develop
   settings, so the default mode skips existing sidecars; `merge` appends keyword entries and
   touches nothing else. Writes are atomic (temp file + rename).
@@ -28,9 +29,10 @@ from wildid.pipeline import FileResult
 
 log = logging.getLogger(__name__)
 
-# DNG embeds XMP like JPEG/TIFF does; Lightroom reads sidecars only for the other RAW formats.
+# DNG embeds XMP like JPEG, PNG and TIFF do; Lightroom reads sidecars only for the other RAW
+# formats.
 SIDECAR_EXTENSIONS: frozenset[str] = frozenset(RAW_EXTENSIONS - {"dng"})
-EMBEDDED_XMP_EXTENSIONS: frozenset[str] = frozenset({"jpg", "jpeg", "dng"})
+EMBEDDED_XMP_EXTENSIONS: frozenset[str] = frozenset({"jpg", "jpeg", "png", "tif", "tiff", "dng"})
 
 NS_X = "adobe:ns:meta/"
 NS_RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -312,7 +314,9 @@ class SidecarWriter:
         if self.skipped:
             parts.append(f"{self.skipped} skipped (sidecar exists; --xmp-mode merge to update)")
         if self.unsupported:
-            parts.append(f"{self.unsupported} unsupported (JPEG/DNG embed XMP; not modified)")
+            parts.append(
+                f"{self.unsupported} unsupported (JPEG, PNG, TIFF and DNG embed XMP; not modified)"
+            )
         if self.failed:
             parts.append(f"{len(self.failed)} failed")
         lines = [f"{head} {', '.join(parts)}"]

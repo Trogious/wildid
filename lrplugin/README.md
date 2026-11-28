@@ -1,8 +1,8 @@
 # WildID for Lightroom Classic
 
 `wildid.lrplugin` sends the selected photos' original files (ARW and other RAW included — the
-engine reads embedded previews) to the local `wildid serve` daemon and writes the results into
-the catalog:
+engine reads embedded previews; PNG and TIFF are decoded in full, which is slower) to the local
+`wildid serve` daemon and writes the results into the catalog:
 
 - keywords: `WildID|<class>|<genus>|<species>` — the same tree as the collections below —
   with the common name as a keyword synonym, plus `WildID|review` for photos worth a human

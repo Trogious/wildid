@@ -449,6 +449,23 @@ PY
       how the requirements are worded). The Lightroom Classic version used on the Mac joins
       the "Tested on exactly one Mac" paragraph of `README-macOS.md` once B has run.
 
+## F. PNG and TIFF input (added 2026-11-28, not run on a Mac)
+
+Built and measured in a Linux container on public samples only (ADR 0003 §6, and the entry of
+2026-11-28 in `docs/acceptance.md`). No Mac has run this code. The checks are those of section
+F in `docs/acceptance-lightroom.md`; on the Mac:
+
+- [ ] The measured path did not move: `uv run wildid sample-jpg --k 1 --format json` and
+      `uv run wildid sample-arw --ext arw,dng --k 1 --format json` give the top-1 species
+      and scores of the same commands on the commit before the change, for every file.
+- [ ] `uv run wildid sample-arw` counts 160 files; the three TIF copies are read on `mps`.
+- [ ] One photo as a 16-bit ProPhoto RGB TIFF from an editor, an 8-bit sRGB TIFF, a PNG and
+      a JPEG: the same top-1 for the four.
+- [ ] In Lightroom Classic: a TIFF photo and a PNG photo of the catalog are identified like
+      any other photo.
+- [ ] Memory: a folder of 61-megapixel 16-bit TIFFs while the daemon holds a model (in the
+      container eight such files on the loader threads held 4.6 GB on top of the model).
+
 ## When something fails
 
 Fix-or-file per deviation with the step number, the artifact (sidecar file, server log,

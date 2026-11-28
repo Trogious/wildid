@@ -27,6 +27,17 @@ from wildid.geo import (
 
 log = logging.getLogger(__name__)
 
+
+class _NoExifIsNoNews(logging.Filter):
+    """exifread warns for every file that holds no EXIF block at all, which is the normal
+    state of a PNG. For read_gps that is simply "no GPS here", not something to report."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "does not have exif data" not in record.getMessage()
+
+
+logging.getLogger("exifread").addFilter(_NoExifIsNoNews())
+
 GPS_CELL_DEG = 0.25  # cache grid; a cell is about 28 km across at the equator
 GPS_LEVELS: tuple[str, ...] = ("country", "region")
 DEFAULT_GPS_LEVEL = "country"
@@ -70,7 +81,8 @@ def read_gps(path: Path) -> Coords | None:
 
     None covers: no GPS tags, a (0, 0) fix some bodies write without a lock, containers
     exifread cannot parse (CR3), unreadable files. Never raises."""
-    import exifread  # pure Python; parses JPEG and the TIFF-based RAWs (ARW, NEF, CR2, DNG…)
+    # pure Python; parses JPEG, PNG, TIFF and the TIFF-based RAWs (ARW, NEF, CR2, DNG…)
+    import exifread
 
     try:
         with open(path, "rb") as fd:

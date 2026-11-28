@@ -329,6 +329,48 @@ PY
       dropping the radio. Log the numbers in `docs/acceptance.md` and note the outcome in
       `docs/decisions/0001-bioclip-25.md`.
 
+## F. PNG and TIFF input (added 2026-11-28, not run on this box)
+
+Built and measured in a Linux container on public samples only (ADR 0003 §6, and the entry of
+2026-11-28 in `docs/acceptance.md`). Nothing below has been run on the owner's machines or
+samples. Tick each box where it was done and note the figures in `docs/acceptance.md`.
+
+- [ ] The measured path did not move (ADR 0003 §5 asks for this whenever the loaders change;
+      the container showed the same bytes from the old and the new loader on public samples,
+      which is not this run). Run the same two commands once on the commit before PNG and
+      TIFF and once on the current one, then compare. Every top-1 species and score must be
+      the same:
+
+```powershell
+uv run wildid sample-jpg --k 1 --format json --output out\jpg-after.json
+uv run wildid sample-arw --ext arw,dng --k 1 --format json --output out\raw-after.json
+# the same two on the commit before, writing out\jpg-before.json and out\raw-before.json; then:
+uv run python -c "import json,sys; a,b=(json.load(open(p,encoding='utf-8'))['results'] for p in sys.argv[1:3]); d=[(x['label'],x['predictions'][:1],y['predictions'][:1]) for x,y in zip(a,b) if x['label']!=y['label'] or x['predictions'][:1]!=y['predictions'][:1]]; print(len(a),'and',len(b),'files,',len(d),'differ'); [print(*r) for r in d]" out\jpg-before.json out\jpg-after.json
+```
+
+- [ ] `uv run wildid sample-arw` without `--ext` now counts 160 files, not 157: the three TIF
+      copies are read. None fails; each TIF gets the answer of the frame it was made from, or
+      the difference is noted.
+- [ ] A real round trip. In Lightroom, send one identified photo to an editor with the
+      default settings (TIFF, 16 bits, ProPhoto RGB) and save it; export the same photo as an
+      8-bit sRGB TIFF, a PNG and a JPEG. `uv run wildid` on the folder: the four give the
+      same top-1, and the scores are close (in the container: within 0.04 between the
+      formats). This is the first TIFF written by Lightroom or Photoshop that the loader
+      sees, and the first real ProPhoto profile.
+- [ ] A cut-out PNG with transparency: it is read, and the answer is sensible for an animal
+      on white.
+- [ ] In Lightroom: select a TIFF photo and a PNG photo of the catalog → "WildID: identify
+      species…" → keywords, collections and status as for any other photo; the summary
+      counts no failure for them.
+- [ ] Speed and memory on this box: a folder of 61-megapixel TIFFs as an editor writes them
+      (20 files are enough), with and without `--crop`: photos per second and the engine's
+      peak memory. In the container one such file took 0.2 to 2.6 s on one core, and eight
+      16-bit files on the eight loader threads held 4.6 GB.
+- [ ] `--geo-auto` on a folder that holds PNG files without EXIF: no line "does not have exif
+      data" on the terminal; those photos run unfiltered as photos without GPS do.
+- [ ] `--write-xmp --dry-run` on a folder with TIFF and PNG files: they are counted as
+      unsupported, and no `.xmp` is planned next to them.
+
 ## When something fails
 
 Fix-or-file per deviation with: the step number, the artifact (sidecar file, serve log,

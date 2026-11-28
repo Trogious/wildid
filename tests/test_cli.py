@@ -139,9 +139,50 @@ def test_no_images_exits_1(fake, tmp_path, capsys):
 
 
 def test_unsupported_extension_exits_1(fake, tmp_path, capsys):
-    p = tmp_path / "x.png"
+    p = tmp_path / "x.gif"
     p.write_bytes(b"")
     assert main([str(p)]) == 1
+    assert "extension not in --ext" in capsys.readouterr().err
+
+
+def test_directory_takes_png_and_tiff_by_default(fake, tmp_path, capsys):
+    from PIL import Image
+
+    picture = Image.new("RGB", (64, 48), (90, 120, 60))
+    for name in ("a.jpg", "b.png", "c.tif", "d.TIFF"):
+        picture.save(tmp_path / name)
+    picture.save(tmp_path / "e.gif")  # not a default extension: left alone
+    assert main([str(tmp_path)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert [line for line in out if not line.startswith((" ", "wildid", "note"))] == [
+        "a.jpg",
+        "b.png",
+        "c.tif",
+        "d.TIFF",
+    ]
+    assert sum(call[0] for call in fake.calls) == 4
+
+
+def test_single_png_and_tiff_files(fake, tmp_path, capsys):
+    from PIL import Image
+
+    for name in ("shot.png", "edit.tif"):
+        Image.new("RGBA", (64, 48), (90, 120, 60, 128)).save(tmp_path / name)
+        assert main([str(tmp_path / name)]) == 0
+        out = capsys.readouterr().out.splitlines()
+        assert out[2] == name and len(out) == 3 + 5
+    assert fake.sizes == [(64, 48), (64, 48)]
+
+
+def test_ext_still_narrows_the_run(fake, tmp_path, capsys):
+    from PIL import Image
+
+    picture = Image.new("RGB", (64, 48), (90, 120, 60))
+    for name in ("a.jpg", "b.png", "c.tif"):
+        picture.save(tmp_path / name)
+    assert main([str(tmp_path), "--ext", "jpg,jpeg"]) == 0
+    assert sum(call[0] for call in fake.calls) == 1
+    assert main([str(tmp_path / "b.png"), "--ext", "jpg,jpeg"]) == 1
     assert "extension not in --ext" in capsys.readouterr().err
 
 

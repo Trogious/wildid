@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import pytest
@@ -97,6 +98,36 @@ def test_read_gps_absent_zero_and_unreadable(tmp_path, bear_jpg):
     junk.write_bytes(b"not a tiff")
     assert read_gps(junk) is None
     assert scan_gps([bear_jpg]) == {bear_jpg: None}
+
+
+def gps_exif(lat: float, lon: float) -> Image.Exif:
+    """EXIF with a GPS IFD, in the loaded form Pillow's TIFF writer needs."""
+    source = io.BytesIO()
+    write_gps_jpeg(source, lat, lon)
+    return Image.open(io.BytesIO(source.getvalue())).getexif()
+
+
+def test_read_gps_from_png_and_tiff(tmp_path):
+    picture = Image.new("RGB", (48, 32), (90, 120, 60))
+    for name in ("a.png", "b.tif"):
+        picture.save(tmp_path / name, exif=gps_exif(-1.4, 35.2))
+        lat, lon = read_gps(tmp_path / name)
+        assert lat == pytest.approx(-1.4, abs=1e-3) and lon == pytest.approx(35.2, abs=1e-3)
+
+
+def test_png_and_tiff_without_exif_are_quietly_no_gps(tmp_path, caplog):
+    import logging
+
+    picture = Image.new("RGB", (48, 32), (90, 120, 60))
+    picture.save(tmp_path / "plain.png")
+    picture.save(tmp_path / "plain.tif")
+    (tmp_path / "junk.png").write_bytes(b"\x89PNG\r\n\x1a\nnot really")
+    with caplog.at_level(logging.DEBUG):
+        for name in ("plain.png", "plain.tif", "junk.png"):
+            assert read_gps(tmp_path / name) is None
+    # exifread warns once per file without an EXIF block, the normal state of a PNG: a folder
+    # of screenshots must not print one line each
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
 def test_cells_and_keys():

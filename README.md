@@ -1,8 +1,8 @@
 # wildid
 
 Species identification for wildlife photos on your own machine: BioCLIP 2 / 2.5 with the
-TreeOfLife-200M taxa through pybioclip, on a local NVIDIA GPU, **offline-first**. Point it at a JPG, a RAW file (Sony
-ARW, Nikon NEF, Canon CR2/CR3, OM System ORF, Fujifilm RAF, Panasonic RW2, DNG) or a whole
+TreeOfLife-200M taxa through pybioclip, on a local NVIDIA GPU, **offline-first**. Point it at a JPEG, a PNG, a TIFF,
+a RAW file (Sony ARW, Nikon NEF, Canon CR2/CR3, OM System ORF, Fujifilm RAF, Panasonic RW2, DNG) or a whole
 directory; optionally restrict candidates to the species actually observed in a country, region or
 continent (iNaturalist research-grade observations), crop the animal first with MegaDetector,
 and ask SpeciesNet for a second opinion.
@@ -204,8 +204,8 @@ also get the flat tags `animals` and — unless the species is domesticated (dog
 horse, …; `constants.DOMESTIC_SPECIES`) — `wildlife`; "judged" means the detector's verdict
 when `--crop` ran, otherwise top-1 score ≥ `--min-score`.
 
-`--write-xmp` writes those keywords as `.xmp` sidecars next to **RAW files only** (JPEG and
-DNG embed XMP inside the file; wildid never modifies photo files) — run it on a card folder
+`--write-xmp` writes those keywords as `.xmp` sidecars next to **RAW files only** (JPEG, PNG,
+TIFF and DNG embed XMP inside the file; wildid never modifies photo files) — run it on a card folder
 *before* importing and Lightroom picks the keywords up at import. Existing sidecars are
 skipped by default because they carry develop settings; `--xmp-mode merge` appends the keyword
 entries and touches nothing else. `--dry-run` reports without writing. Pre-import only, on
@@ -280,6 +280,19 @@ mammal- or bird-only shoots. Details and evidence: `docs/decisions/0001-bioclip-
 RAW files (`arw nef cr2 cr3 orf raf rw2 dng`, any letter case) are read through their embedded
 JPEG preview (LibRaw via rawpy); nothing is demosaiced in the normal path. A file whose preview
 is smaller than 256 px (some DNGs) falls back to a half-size demosaic, logged on stderr.
+
+PNG and TIFF files (`png tif tiff`) carry no preview and cannot be decoded at a reduced size,
+so each one is decoded in full and then reduced to the size a JPEG of the same dimensions is
+read at. RGB, greyscale and CMYK with 8 or 16 bits per channel are read, in the usual TIFF
+compressions and both byte orders. Transparent areas are put on white. An embedded colour
+profile (ProPhoto RGB or Adobe RGB, for example) is converted to sRGB; the profile of a JPEG
+is not, as before. Floating-point and 32-bit TIFFs, and any file above about 179 megapixels,
+are reported as failed. Next to JPEG and RAW these formats are slow and need a lot of memory:
+one 60-megapixel picture took 0.2 to 2.6 s to read as a TIFF and 2 to 5 s as a PNG on one
+processor core, against 0.17 s for the JPEG, and held 0.3 to 0.6 GB of memory while it was
+read. Those figures come from a Linux container, not from the machines named above
+(`docs/acceptance.md`); `--workers` lowers the number of files read at once. `--ext jpg,arw`
+keeps a folder run to the types you name. Details: `docs/decisions/0003-post-mvp-stages.md` §6.
 
 ## Development
 

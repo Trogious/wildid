@@ -1659,3 +1659,147 @@ folders are unchanged after the runs. Driver, comparison script and outputs are 
 - **Not measured.** Windows: the comparison is between the Mac and the Linux box. Any other
   Mac. And the checkbox has still not been seen in Lightroom: its box in both acceptance
   checklists is open.
+
+## PNG and TIFF input, built and measured in a Linux container, not on the owner's machines (2026-11-28)
+
+ADR 0003 §6. Everything below was run where the change was built: a Linux container with 4
+cores of an Intel Xeon at 2.1 GHz, 15 GB of memory and no GPU, on the locked environment
+(Pillow 13.0.0 with LittleCMS 2.19 and libtiff 4.7.2, exifread 3.5.1, uv 0.11.32). The owner's
+`sample-jpg/` and `sample-arw/` are not in that container, and neither the RTX 4090 box, the
+Windows box nor the Mac has run this code.
+
+- **Pictures.** Twelve CC0 RAW samples from raw.pixls.us, fetched for this run and not kept
+  in the repository: Sony ILCE-7RM5 (full frame and APS-C crop), ILCE-1 and ILCE-7M4, Nikon
+  D850, D7000 and Z 9, Canon EOS 6D and EOS R5, Fujifilm X-T5, Panasonic DC-G9 and a Leica M
+  (Typ 240) DNG. Their embedded JPEG previews, 2.8 to 60.2 megapixels, are the "same picture"
+  of the comparisons (the Leica's is 160 × 120 and is left out there). Added to them: the
+  bear fixture as it is (640 × 432) and enlarged five times with grain (3,200 × 2,160). That
+  makes 13 pictures. Three of them show an animal: a cat (the X-T5 frame) and the bear twice.
+  The other ten are lawns with young trees, a willow at a river, a field at the edge of a
+  wood, a skyline at night, two still lifes with fruit, a jacket on a shelf and a sculpture
+  on a square. On those the model's best score is 0.01 to 0.46. So this measures whether
+  the formats agree with each other. It says nothing about accuracy.
+- **Unit tests.** `uv run pytest`: 301 passed, 8 skipped (214 passed, 7 skipped before the
+  change), `ruff check` clean. With nine of the RAW samples copied into the git-ignored
+  fixture folders for one run, so that the RAW tests do not skip: 311 passed, 5 skipped.
+  With `WILDID_LIVE_TESTS=1` and `bioclip-2` fetched: the bear is *Ursus arctos* as JPEG, and
+  the new test finds the same species and score for the bear as PNG and as TIFF.
+- **The JPEG and RAW paths did not move.** The loader of the commit before this change and
+  the new one, on the 12 RAW files and the bear, at the default decode size and at the crop
+  stage's 2,048 px: source, decoded size and every byte of the image are the same, 26 of 26.
+  The Leica DNG goes through the half-size demosaic in both. A test keeps this
+  (`test_jpeg_path_is_bit_identical_to_the_loader_before`: eight JPEGs of different kinds
+  and an MPO, four decode sizes).
+- **What the loader hands on.** For every picture the PNG, the LZW TIFF and a 16-bit TIFF
+  written by OpenCV give the same pixels as each other, 13 of 13, and the size a JPEG of
+  those dimensions gets. Against the JPEG path, and for a wide-gamut copy (the picture
+  converted into ProPhoto's primaries and tone curve, saved as TIFF with that profile), in
+  levels of 255 per channel:
+
+  | Picture | Full size | Handed on at | PNG or TIFF against the JPEG path: mean, largest | Wide gamut, profile applied: mean | Wide gamut, profile ignored: mean |
+  |---|---|---|---|---|---|
+  | ILCE-7RM5 | 9,504 × 6,336 | 2,376 × 1,584 | 1.37, 48 | 0.55 | 12.5 |
+  | ILCE-7RM5, APS-C | 6,240 × 4,160 | 1,560 × 1,040 | 1.52, 44 | 0.54 | 11.6 |
+  | ILCE-1 | 8,640 × 5,760 | 2,160 × 1,440 | 1.51, 67 | 0.69 | 14.5 |
+  | ILCE-7M4 | 3,504 × 2,336 | 1,752 × 1,168 | 1.14, 49 | 0.84 | 12.8 |
+  | D850 | 4,128 × 2,752 | 2,064 × 1,376 | 0.42, 21 | 0.58 | 8.3 |
+  | D7000 | 4,928 × 3,264 | 2,464 × 1,632 | 0.72, 64 | 0.64 | 6.4 |
+  | EOS 6D | 5,472 × 3,648 | 2,736 × 1,824 | 0.20, 11 | 0.27 | 13.3 |
+  | DC-G9 | 1,920 × 1,440 | 1,920 × 1,440 | 0, 0 | 0.38 | 13.1 |
+  | EOS R5 | 8,192 × 5,464 | 2,048 × 1,366 | 0.37, 31 | 0.46 | 12.9 |
+  | X-T5 | 4,416 × 2,944 | 2,208 × 1,472 | 0.28, 20 | 0.39 | 12.2 |
+  | Z 9 | 8,256 × 5,504 | 2,064 × 1,376 | 0.51, 56 | 0.71 | 13.2 |
+  | bear | 640 × 432 | 640 × 432 | 0, 0 | 0.31 | 13.5 |
+  | bear, five times | 3,200 × 2,160 | 1,600 × 1,080 | 0.25, 6 | 0.40 | 13.5 |
+
+  Where no reduction applies (the bear at its own size and the DC-G9 frame) the PNG and the
+  JPEG give the same pixels. Where one applies they differ because a JPEG is reduced inside
+  its decoder and a PNG or TIFF after it.
+- **The reduction.** Which filter brings the full decode closest to the reduced JPEG decode,
+  on the 11 pictures that are reduced, mean difference in levels: `Image.reduce` (box) 0.76,
+  Hamming 0.98, bicubic 1.33, Lanczos 1.62, bilinear 1.76. Box is the closest on each of the
+  11 and takes 32 ms on average against 130 to 340 ms. It is the one used.
+- **The model**, `bioclip-2` on the processor in fp32, the full TreeOfLife list (867,455
+  taxa), 78 files in one run, none failed. Top-1 against the JPEG path of the same picture;
+  where the answer is the same the figure is the change in its score:
+
+  | Picture | JPEG path | PNG, TIFF, 16-bit TIFF | Wide-gamut TIFF, profile applied | Wide-gamut TIFF, profile ignored |
+  |---|---|---|---|---|
+  | ILCE-7RM5 | *Zoysia matrella* 0.018 | same, +0.000 | same, +0.003 | *Acridotheres javanicus* 0.031 |
+  | ILCE-7RM5, APS-C | *Zoysia matrella* 0.051 | same, +0.008 | same, +0.005 | same, +0.124 |
+  | ILCE-1 | *Salix alba* 0.053 | same, −0.002 | same, −0.003 | same, +0.137 |
+  | ILCE-7M4 | *Ailanthus altissima* 0.456 | same, −0.003 | same, −0.005 | same, −0.003 |
+  | D850 | *Odocoileus virginianus* 0.151 | same, +0.008 | same, +0.003 | same, +0.243 |
+  | D7000 | *Caretta caretta* 0.016 | same, +0.001 | same, +0.000 | *Photuris flavicollis* 0.017 |
+  | EOS 6D | *Eudorylas acroacanthus* 0.018 | same, −0.001 | same, −0.003 | *Andricus hungaricus* 0.009 |
+  | DC-G9 | *Camponotus hemichlaena* 0.014 | same, +0.000 | same, −0.001 | *Nematus caeruleocarpus* 0.017 |
+  | EOS R5 | *Solanum aethiopicum* 0.119 | same, −0.003 | same, +0.006 | same, −0.048 |
+  | X-T5 (the cat) | *Felis catus* 0.535 | same, +0.037 | same, +0.030 | same, +0.049 |
+  | Z 9 | *Dodecatheon meadia* 0.107 | same, +0.009 | same, +0.002 | *Bulbine bulbosa* 0.024 |
+  | bear | *Ursus arctos* 0.826 | same, +0.000 | same, −0.009 | same, −0.019 |
+  | bear, five times | *Ursus arctos* 0.832 | same, +0.001 | same, +0.002 | same, −0.040 |
+  | Same answer | | 13 of 13 | 13 of 13 | 8 of 13 |
+
+  The PNG and both TIFFs give one answer and one score per picture, as their pixels are the
+  same. The same run with `--crop` (MegaDetector, the default resize): PNG and TIFF give the
+  JPEG path's answer in 11 of 13 with the score within 0.008, the wide-gamut TIFF with its
+  profile in 11 of 13 within 0.031, and with the profile ignored in 6 of 13, off by up to
+  0.236. The two pictures that differ with `--crop` are the APS-C lawn (*Dendroaspis
+  viridis* 0.024 against *Tamias striatus* 0.016; the detector reports an animal there at a
+  confidence of 0.22 and 0.23, and the crop is its smallest, 224 px) and the willow (*Salix
+  alba* 0.047 against *Acer saccharinum* 0.048). Neither shows an animal, and both would be
+  flagged for review on either path. On the cat and the bear the crop is the same size and
+  the score the same to three decimals.
+- **The colour conversion: when, and at what cost.** A profile is converted only if that
+  moves some value by more than one level, tried once per profile on every 16th level of
+  each channel. The library's own sRGB profile and a hand-built profile with sRGB's primaries
+  and a sampled tone curve (the layout of the profile editors embed) are both recognised as
+  changing nothing, and their pictures come out byte for byte like the untagged file. On the
+  60.2-megapixel LZW TIFF: no profile 0.87 s, such an sRGB profile 0.76 s, the wide-gamut
+  profile 0.93 s; at the crop stage's size 1.05, 1.07 and 1.30 s. Converting after the crop
+  stage's size bound, not before it, would save about 0.2 s on the wide-gamut file, but
+  leaves the picture 0.31 to 0.93 levels from the sRGB original on average over the 13
+  pictures, against 0.20 to 0.38 with the conversion first. It was tried and taken out.
+- **What the colour profile is worth, read honestly.** With the profile ignored five answers
+  change, all on pictures without an animal. On the cat and the bear the top answer survives
+  being read in the wrong colours; its score moves by up to 0.05 without the crop and up to
+  0.12 with it, against 0.03 with the profile applied. That is evidence that the profile
+  keeps PNG and TIFF on the JPEG path's answers, on three animal pictures. It is not evidence
+  of better accuracy.
+- **Cost of one 60.2-megapixel frame** (the ILCE-7RM5 preview written out again in each
+  format), one thread, median of three, the file already in the system's cache, so reading
+  the disk is not in these figures:
+
+  | File | Size on disk | Default decode | Crop-stage decode | Memory while it is read |
+  |---|---|---|---|---|
+  | The JPEG itself | 10 MB | 0.17 s | 0.38 s | 43 MB |
+  | PNG, 8-bit | 83 MB | 2.1 s | 2.4 s | 258 MB |
+  | PNG, 8-bit with alpha | 93 MB | 3.1 s | 3.2 s | not measured |
+  | PNG, 16-bit | 305 MB | 5.0 s | 5.5 s | not measured |
+  | TIFF, 8-bit uncompressed | 181 MB | 0.17 s | 0.36 s | not measured |
+  | TIFF, 8-bit LZW | 189 MB | 0.8 s | 1.0 s | 410 MB |
+  | TIFF, 8-bit deflate | 144 MB | 1.3 s | 1.5 s | not measured |
+  | TIFF, 16-bit uncompressed | 361 MB | 0.25 s | 0.43 s | not measured |
+  | TIFF, 16-bit LZW | 415 MB | 1.6 s | 2.0 s | 627 MB |
+  | TIFF, 16-bit deflate | 314 MB | 2.6 s | 2.7 s | not measured |
+  | TIFF, 8-bit LZW, wide gamut with profile | 172 MB | 1.0 s | 1.3 s | 394 MB |
+
+  The memory column comes from a second set of files of the same frame, each read once in
+  a fresh process. Eight copies of the 16-bit LZW TIFF on eight loader threads (the default
+  cap; four cores here): 4.2 s for the eight, and 4.6 GB of memory at the peak.
+- **GPS.** `read_gps` returns the position from a PNG with its EXIF chunk before the pixel
+  data, from one with the chunk behind it, and from a TIFF. A PNG without EXIF made the
+  reader print "PNG file does not have exif data." once per file at warning level; that is
+  filtered now, and a test holds it.
+- **Found on the way.** The Pillow in the lock rotates a TIFF by its orientation tag while
+  decoding and removes the tag. The first version of the loader read the tag before the
+  decode and turned such a TIFF twice. The orientation tests caught it (they now cover eight
+  orientations for PNG, uncompressed TIFF and LZW TIFF, each against Pillow's own
+  `exif_transpose`). Pillow's size guard refuses a file above 178,956,970 pixels and warns
+  above 89,478,485; that already held for JPEG.
+- **Not measured.** The owner's samples and machines, a GPU run, Windows, the Mac. A TIFF
+  or PNG written by Lightroom or Photoshop, a real ProPhoto or Adobe RGB profile (the test
+  profile is built by the tests), a CMYK profile, a file with real 16-bit data from a
+  camera workflow. The plug-in on a PNG or TIFF photo in a catalog. Throughput of a whole
+  folder of PNG or TIFF files. The boxes for these are in `docs/acceptance-lightroom.md`
+  and `docs/acceptance-macos.md`.

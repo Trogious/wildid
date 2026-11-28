@@ -194,3 +194,122 @@ Loader threads: 16 contend with the main thread (104 / 75.8 img/s), 8 is best (1
 4 slightly lower (139 / 95.9); the default cap is 8 (`--workers` overrides). The Kenya geo run
 went from 56–59 to 145 img/s; the crop + second-opinion pipeline only from 27 to 30 img/s
 because the detector, SpeciesNet and the anomaly pass dominate there.
+
+## 6. PNG and TIFF input (2026-11-28)
+
+**Request.** The owner, 2026-11-28: read PNG and TIFF files, with transparent areas put on
+white.
+
+**Problem.** Neither format was in the default `--ext` list: a folder run skipped them and a
+single file was refused. The Lightroom plug-in sends every photo of a catalog except virtual
+copies and videos, so there PNG and TIFF photos already reached the engine, through the
+catch-all branch of the JPEG loader: decoded in full and handed on unreduced, alpha simply
+dropped (whatever colour the file stores under transparent pixels showed, often black),
+16-bit greyscale clipped to white by Pillow's own conversion (a 16-bit ramp came out as 0,
+255, 255, …), colour profiles ignored.
+
+**Decision.**
+1. `png`, `tif` and `tiff` join the default extensions (`FULL_DECODE_EXTENSIONS`), in any
+   letter case. JPEG and RAW are untouched.
+2. The loader chooses its path by what the file is, not by its name. JPEG and MPO keep the
+   draft path, byte for byte; the RAW preview keeps going through it. Everything else Pillow
+   opens takes the new full-decode path (`images._decode_full`). Formats outside the default
+   list that someone asks for with `--ext` (GIF, WebP, BMP) take that path too; one GIF is
+   tested, none of them is promised.
+3. On the full-decode path, in this order: transparency is resolved on **white** at full size
+   (the owner's decision); 16-bit greyscale is reduced to 8 bits by its high byte; the image
+   is reduced with `Image.reduce` by the factor Pillow's JPEG draft mode picks for the same
+   dimensions, so a PNG or TIFF is handed on at exactly the size a JPEG of those dimensions
+   would be, at the default and at the crop-stage decode size; an embedded ICC colour profile
+   is converted to sRGB (LittleCMS through `PIL.ImageCms`, relative colorimetric with black
+   point compensation), unless converting would move no value by more than one level, which
+   is how an sRGB profile under whatever name is recognised and its picture left exactly as
+   it is; the EXIF orientation is applied once.
+4. What is read: RGB, greyscale and CMYK with 8 or 16 bits per channel, palette and 1-bit
+   images, 8-bit Lab; alpha as coverage (PNG alpha and `tRNS`, TIFF associated and
+   unassociated alpha, while an extra TIFF channel that is not declared as alpha, such as a
+   saved selection, is ignored); TIFF uncompressed, LZW, deflate, PackBits and
+   JPEG-compressed, in both byte orders; the first page of a multi-page TIFF.
+5. What is refused, as a per-file error like any unreadable file: floating-point, 32-bit
+   integer and signed 16-bit data, a TIFF in 16-bit Lab or in 16-bit greyscale with alpha,
+   and any file above 178,956,970 pixels (Pillow's own guard, which already applied to JPEG).
+6. GPS for `--geo-auto` and `prefetch --gps-from` is read from PNG (the `eXIf` chunk, before
+   or behind the pixel data) and TIFF by the reader already in use. That reader warns once
+   for every file without an EXIF block, the normal state of a PNG, so that one warning is
+   filtered out.
+7. Sidecars: PNG and TIFF never get one, like JPEG and DNG (all four embed XMP), and are
+   counted as unsupported.
+8. No new dependency, no change to `wildid serve`, the plug-in or the result schema.
+
+**The colour profile is not an owner decision.** It was added while building this and is
+the owner's to overrule (it is one function, `images._to_srgb`). The case for it: a TIFF in a
+catalog is mostly a round trip through an editor, and Lightroom's default for those is 16-bit
+ProPhoto RGB. Read as if it were sRGB such a file comes out flat and off-colour: 6 to 14
+levels per channel away from the picture on average, against 0.3 to 0.8 with the profile
+applied. What that does to the answers is measured below, and it is weaker evidence than the
+pixel figures: on the three test pictures that show an animal the top answer stayed the same
+either way and only the score drifted, by up to 0.12; the answers that changed were on
+pictures without an animal. So the profile is applied because the accuracy figures were
+measured on pictures in sRGB, not because a gain in accuracy was shown. JPEG and RAW previews
+are **not** converted: their path is the one every accuracy figure was measured on, and it
+stays as it is. So an Adobe RGB JPEG is still read unconverted while an Adobe RGB TIFF is
+converted. Closing that gap would move the measured path and needs the owner's decision and a
+new measurement on `sample-jpg/`.
+
+**Orientation.** The Pillow this project locks rotates a TIFF by its orientation tag while it
+decodes the file and then drops the tag; it does not do so for PNG. The loader therefore asks
+for the orientation only after the decode and applies what is left: nothing for a TIFF the
+library has already turned, the tag for everything else. A first version read the tag before
+the decode and turned TIFFs twice; the tests caught it.
+
+**Why a box reduction.** Against the reduced-scale JPEG decode of the same 11 frames, the
+mean difference per channel was 0.76 levels for `Image.reduce` (a box filter), 0.98 for
+Hamming, 1.33 for bicubic, 1.62 for Lanczos and 1.76 for bilinear. The box filter was the
+closest on every frame and the cheapest (32 ms against 130 to 340 ms).
+
+**Why the colour conversion comes before the crop stage's size bound.** With `--crop` the
+image is bounded to 2,048 px after the reduction. Converting only the bounded image would be
+quicker (about 0.2 s less on a 60-megapixel wide-gamut file) but resamples in the file's own
+colour space: the result was 0.31 to 0.93 levels from the sRGB picture on average, against
+0.20 to 0.38 when the conversion comes first. The conversion comes first. A file whose
+profile is sRGB pays nothing either way: it is not converted.
+
+**Measured** on 2026-11-28 in a Linux container with 4 processor cores and no GPU, on CC0
+camera samples and the repository's bear fixture, not on the owner's samples
+(`docs/acceptance.md` has the tables). Of the 13 pictures only three show an animal, a cat
+and the bear at two sizes; the others are lawns, trees, a skyline and still lifes, on which
+the model's best score is under 0.5. This is a test of whether the formats agree, not of
+accuracy:
+- The JPEG and RAW paths are unchanged: the loader before this change and the loader after
+  it return the same bytes for 12 RAW files from 11 camera models (one through the demosaic
+  fallback) and the JPEG fixture, at both decode sizes, 26 of 26.
+- The same 13 pictures as JPEG, PNG, TIFF and 16-bit TIFF through `bioclip-2` on the full
+  TreeOfLife list: the top-1 answer of the PNG and of both TIFFs is the JPEG's in 13 of 13,
+  the score moves by 0.037 at most. With `--crop`: 11 of 13, score within 0.008; the two that
+  differ are pictures without an animal whose best two candidates were tied below 0.05.
+- A wide-gamut TIFF with its profile: the same answer as the sRGB original in 13 of 13
+  (11 of 13 with `--crop`, the same two pictures), score within 0.031. The same file with
+  the profile ignored: 8 of 13 (6 of 13 with `--crop`), score off by up to 0.243; every one
+  of the changed answers is on a picture without an animal.
+- Cost of one 60.2-megapixel frame, one thread: 0.17 s on the JPEG path; as TIFF 0.17 s
+  uncompressed, 0.8 s LZW, 1.3 s deflate (16-bit: 0.25, 1.6 and 2.6 s); as PNG 2.1 s (16-bit
+  5.0 s). A wide-gamut profile adds about 0.06 s for the conversion, 0.25 s at the crop
+  stage's size; an sRGB profile adds nothing. Memory while one file is read: 43 MB on the JPEG path, 258 MB for the PNG, 410 MB
+  for the 8-bit TIFF, 627 MB for the 16-bit TIFF; eight 16-bit TIFFs on the eight loader
+  threads peaked at 4.6 GB.
+
+**Not measured.** Nothing was run on the owner's machines or samples. §5 asks for the top-1
+agreement on `sample-jpg/` to be measured again when the loaders change; here it is answered
+by the byte-identity above, not by a new run. No TIFF written by Lightroom or Photoshop has
+been read: the wide-gamut profile in the tests is built by the tests from ProPhoto's
+primaries and tone curve. Speed on a GPU machine, where the loader is what limits a run, is
+unknown for these formats. Each of these is an open box in `docs/acceptance-lightroom.md` or
+`docs/acceptance-macos.md`.
+
+**Consequences.**
+- A folder run takes PNG and TIFF files that it used to pass over. `sample-arw/` now counts
+  160 files, not 157: its three TIF copies are in.
+- PNG and TIFF are much slower than JPEG and RAW and need far more memory while they are
+  read, because they are decoded in full. `--workers` lowers the number read at once.
+- A 16-bit file is reduced to 8 bits when it is decoded, before any conversion. That is
+  enough for a 224-pixel model input.

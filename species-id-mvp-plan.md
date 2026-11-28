@@ -725,6 +725,27 @@ Rules:
       without it on the Mac. So the option does what its name says, and the texts no longer
       say "meant to": they say what was measured, and that it is not a gain in accuracy.
       The default stays off (ADR 0003 §1). Not measured: Windows. Log: `docs/acceptance.md`.
+14. **PNG and TIFF input. Done 2026-11-28** (the owner: build both now, transparency on
+    white). `png`, `tif` and `tiff` are default extensions. A PNG or TIFF is decoded in
+    full, since it holds no preview and has no reduced-scale decoder, and then reduced to
+    the size the JPEG path gives a picture of the same dimensions. 8-bit and 16-bit RGB,
+    greyscale and CMYK are read; transparent areas go on white; the EXIF orientation is
+    applied. An embedded colour profile is converted to sRGB on this path only: that was
+    added by the implementation, it is not an owner decision, and the evidence for it is
+    thin on animal pictures (ADR 0003 §6). The JPEG path and the RAW preview path are
+    byte-identical to before, which a test keeps. No new dependency, no change to the
+    daemon, the plug-in or the result schema.
+    - Built and measured in a Linux container on 12 public RAW samples and the bear
+      fixture, with the real `bioclip-2` on the processor: `docs/acceptance.md`, entry of
+      2026-11-28. PNG and TIFF gave the JPEG path's top-1 answer on 13 of 13 pictures
+      (11 of 13 with `--crop`, both changes on pictures without an animal).
+    - **Open:** nothing was run on the owner's samples or machines. Section F of
+      `docs/acceptance-lightroom.md` and of `docs/acceptance-macos.md` lists what is left,
+      first of all the comparison on `sample-jpg/` that ADR 0003 §5 asks for.
+15. **Windows Explorer context menu. Parked by the owner on 2026-11-28**, nothing built
+    and nothing designed further. The request: a right-click entry "Identify species with
+    WildID" on every supported file type, with the server behaving as it does for the
+    Lightroom plug-in. It waits for the owner's word.
 
 ---
 

@@ -13,9 +13,17 @@ USER_AGENT = f"wildid/{__version__} (personal wildlife photo tool)"
 # --- images -----------------------------------------------------------------
 # RAW formats go through rawpy's embedded-preview path (plan D10); matching is case-insensitive.
 RAW_EXTENSIONS: frozenset[str] = frozenset({"arw", "nef", "cr3", "cr2", "orf", "raf", "rw2", "dng"})
-DEFAULT_EXTENSIONS: tuple[str, ...] = ("jpg", "jpeg", *sorted(RAW_EXTENSIONS))
+# PNG and TIFF hold no reduced-size copy of the picture: they are decoded in full (ADR 0003 §6).
+FULL_DECODE_EXTENSIONS: tuple[str, ...] = ("png", "tif", "tiff")
+DEFAULT_EXTENSIONS: tuple[str, ...] = (
+    "jpg",
+    "jpeg",
+    *FULL_DECODE_EXTENSIONS,
+    *sorted(RAW_EXTENSIONS),
+)
 # JPEG decode target for the long side. The model input is 224 px, so decoding a 61 MP file at
 # full size is pure waste; PIL's draft mode decodes at 1/2, 1/4 or 1/8 scale straight from the DCT.
+# PNG and TIFF cannot be decoded at a reduced scale; they are reduced by the same factor afterwards.
 MAX_DECODE_PX = 1024
 # With the detector-crop stage the crop needs detail: decode larger, bounded by a thumbnail.
 CROP_DECODE_PX = 2048

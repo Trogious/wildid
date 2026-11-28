@@ -435,8 +435,8 @@ def classify(
             "--write-xmp",
             help="Write keyword XMP sidecars next to RAW files, for Lightroom to read at "
             "import. Pre-import only: external XMP edits to already-imported photos fork "
-            "Lightroom's catalog state (use the plugin after import). JPEG and DNG embed "
-            "XMP and are never modified.",
+            "Lightroom's catalog state (use the plugin after import). JPEG, PNG, TIFF and "
+            "DNG embed XMP and are never modified.",
             rich_help_panel=OUTPUT_PANEL,
         ),
     ] = False,
