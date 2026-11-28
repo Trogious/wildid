@@ -2,7 +2,8 @@
 
 The installer registers, for every supported file type:
 
-    conhost.exe --headless "<app>\\app\\.venv\\Scripts\\pythonw.exe" -m wildid.explorer "%1"
+    "C:\\Windows\\System32\\conhost.exe" --headless "<app>\\app\\.venv\\Scripts\\pythonw.exe"
+        -m wildid.explorer "%1"
 
 `conhost --headless` is there because the environment's `pythonw.exe` is a console program
 (uv's launcher) and would bring a console window along. Windows runs the command once per

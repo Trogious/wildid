@@ -15,9 +15,11 @@ ISS = (ROOT / "installer" / "windows" / "wildid.iss").read_text(encoding="utf-8"
 KEY = r"Software\Classes\SystemFileAssociations\.{ext}\shell\WildID.Identify"
 # conhost --headless: the environment's pythonw.exe is a console program (uv's launcher) and
 # would otherwise bring a console window along. The full path keeps a file named conhost.exe
-# in the photo's own folder from being started instead.
+# in the photo's own folder from being started instead. It is written out and quoted: Windows
+# rewrites a value that begins with %SystemRoot%\System32 to SysWOW64 when a 32-bit program
+# such as Setup stores it, and there is no conhost.exe there.
 COMMAND = (
-    r"%SystemRoot%\System32\conhost.exe --headless"
+    r'""{win}\System32\conhost.exe"" --headless'
     r' ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1""'
 )
 
@@ -64,7 +66,8 @@ def test_every_file_type_the_engine_reads_gets_the_command_and_no_other():
         assert select["ValueName"] == "MultiSelectModel" and select["ValueData"] == "Player"
         (command,) = by_key[key + r"\command"]
         assert command["ValueName"] == "" and command["ValueData"] == COMMAND
-        assert command["ValueType"] == "expandsz"  # %SystemRoot% is expanded by Windows
+        assert command["ValueType"] == "string"
+        assert "%" not in command["ValueData"].replace('""%1""', "")  # no variable to rewrite
     assert set(by_key) == expected
     assert len(entries) == 3 * len(DEFAULT_EXTENSIONS)
 

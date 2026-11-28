@@ -56,50 +56,52 @@ Name: "explorermenu"; Description: "Add ""Identify species with WildID"" to the 
 ; The environment's pythonw.exe is uv's launcher and a console program (installer/README.md,
 ; "Known Windows behaviour"): started by Explorer as it is, it would open a console window that
 ; stays for as long as the result window does. "conhost.exe --headless" gives it a console
-; without a window. conhost.exe is named by its full path, as Windows names its own commands
-; (%SystemRoot% in an expandable value): a bare name would be looked for in the photo's folder
-; first, and {sys} is SysWOW64 for this 32-bit Setup. Removing the keys on uninstall is
-; uninsdeletekey's job; removing them when the box is unticked on a later installation is
-; RemoveExplorerMenu's.
+; without a window. conhost.exe is named by its full path: a bare name would be looked for in
+; the photo's folder first. The path is written out and quoted ({win}\System32) on purpose.
+; Setup is a 32-bit program: {sys} is SysWOW64 for it, and a value that begins with
+; %SystemRoot%\System32 is rewritten to SysWOW64 by Windows when a 32-bit program stores it
+; (seen on the first run of the Windows check), and SysWOW64 holds no conhost.exe.
+; Removing the keys on uninstall is uninsdeletekey's job; removing them when the box is
+; unticked on a later installation is RemoveExplorerMenu's.
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify\command"; ValueType: string; ValueName: ""; ValueData: """{win}\System32\conhost.exe"" --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
 
 [Run]
 ; Resolve the locked Python environment (uv also provisions the pinned Python itself).

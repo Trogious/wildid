@@ -36,7 +36,7 @@ not changed by a line. The client (`wildid.client`, the Python twin of `WildidSe
 under `HKCU\Software\Classes\SystemFileAssociations\.<ext>\shell\WildID.Identify`, the label
 "Identify species with WildID" and the command
 
-    %SystemRoot%\System32\conhost.exe --headless "<app>\app\.venv\Scripts\pythonw.exe" -m wildid.explorer "%1"
+    "C:\Windows\System32\conhost.exe" --headless "<app>\app\.venv\Scripts\pythonw.exe" -m wildid.explorer "%1"
 
 - `SystemFileAssociations` adds a command to a file type whichever program opens it; no file
   association is taken over.
@@ -47,9 +47,12 @@ under `HKCU\Software\Classes\SystemFileAssociations\.<ext>\shell\WildID.Identify
   console host with `--headless` gives it a console without a window. The switch is what
   Windows itself uses to host terminals; it is not in Microsoft's reference pages, which is
   why the Windows check looks for a stray console window.
-- The console host is named by its full path in an expandable value, the way Windows
-  registers its own commands. A bare `conhost.exe` would be looked for in the photo's own
-  folder first.
+- The console host is named by its full path, written out and quoted. A bare `conhost.exe`
+  would be looked for in the photo's own folder first. `%SystemRoot%\System32\conhost.exe`
+  was the first attempt, and the first run of the Windows check found `SysWow64` in the
+  registry: Setup is a 32-bit program, and Windows rewrites a value that begins with
+  `%SystemRoot%\System32` when such a program stores it. There is no `conhost.exe` in
+  `SysWOW64`, so the command would not have started.
 - A program that is started with a hidden show state has its first request to show a window
   turned into "hide" by Windows. Whether that reaches the window through the console host
   was not known when this was written, so the window asks twice (`window._show_on_windows`).

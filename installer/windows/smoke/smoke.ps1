@@ -28,11 +28,24 @@ $py = Join-Path $app "app\.venv\Scripts\python.exe"
 $pyw = Join-Path $app "app\.venv\Scripts\pythonw.exe"
 $verb = "Identify species with WildID"
 $script:Exts = $null
+$script:Failures = @()
+$script:Photos = $null
 New-Item -ItemType Directory -Force $Shots | Out-Null
 
 function Step([string]$text) {
     Write-Host ""
     Write-Host "== $text"
+}
+
+function Check([string]$text, [scriptblock]$body) {
+    # one check; a failure is noted and the next check still runs
+    Step $text
+    try {
+        & $body
+    } catch {
+        $script:Failures += ($text + ": " + $_.Exception.Message)
+        Write-Host ("FAILED: " + $_.Exception.Message)
+    }
 }
 
 function Get-Extensions {
@@ -50,8 +63,8 @@ function Get-VerbKey([string]$ext) {
 }
 
 function Assert-Registered {
-    # Windows expands %SystemRoot% when the value is read
-    $expected = (Join-Path $env:SystemRoot "System32\conhost.exe") + ' --headless "' + $pyw + '" -m wildid.explorer "%1"'
+    $expected = '"' + (Join-Path $env:SystemRoot "System32\conhost.exe") + '" --headless "' + $pyw + '" -m wildid.explorer "%1"'
+    if (-not (Test-Path (Join-Path $env:SystemRoot "System32\conhost.exe"))) { throw "there is no conhost.exe in System32" }
     foreach ($ext in (Get-Extensions)) {
         $key = Get-VerbKey $ext
         if (-not (Test-Path -LiteralPath "$key\command")) { throw "${ext}: the command is not registered ($key)" }
@@ -63,6 +76,7 @@ function Assert-Registered {
         if ($command -ne $expected) { throw "${ext}: the command is '$command', expected '$expected'" }
     }
     Write-Host ("registered for: " + ((Get-Extensions) -join ", "))
+    Write-Host ("the command: " + $expected)
 }
 
 function Assert-NotRegistered {
@@ -151,6 +165,12 @@ function Invoke-Command3([string]$dir) {
     }
     Start-Sleep -Seconds 8
     Save-Screen "1-window-opens.png"
+    foreach ($process in (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*wildid*" -and $_.Name -ne "pwsh.exe" -and $_.Name -ne "powershell.exe" })) {
+        Write-Host ("  running: " + $process.Name + " (" + $process.ProcessId + ", parent " + $process.ParentProcessId + ") " + $process.CommandLine)
+    }
+    foreach ($process in (Get-Process | Where-Object { $_.MainWindowTitle })) {
+        Write-Host ("  window: '" + $process.MainWindowTitle + "' of " + $process.ProcessName)
+    }
     # one launcher per launch that is still alive; the launcher of the window stays, the others leave
     $windows = @(Get-WildidProcesses "*wildid.explorer*" | Where-Object { $_.ExecutablePath -like "*\.venv\Scripts\pythonw.exe" })
     Write-Host ("launches: " + $files.Count + "; launches that stayed to show a window: " + $windows.Count)
@@ -217,36 +237,46 @@ if ($FullCycle) {
     throw "WildID is not installed at $app. Install it first; -FullCycle is for throw-away machines only."
 }
 
-Step "the registry holds the command for every file type the engine reads"
-Assert-Registered
+Check "the registry holds the command for every file type the engine reads" { Assert-Registered }
 
-Step "Explorer offers the command for photos"
-$photos = New-Photos
-Assert-Offered $photos
+Check "Explorer offers the command for photos" {
+    $script:Photos = New-Photos
+    Assert-Offered $script:Photos
+}
 
-Step "the command on three photos at once gives one window"
-Invoke-Command3 $photos
+Check "the command on three photos at once gives one window" {
+    if ($null -eq $script:Photos) { $script:Photos = New-Photos }
+    Invoke-Command3 $script:Photos
+}
+Stop-Wildid "*wildid.explorer*"
 
-Step "the window with sample answers (made up: no model is asked)"
-Show-Samples $photos
+Check "the window with sample answers (made up: no model is asked)" { Show-Samples $script:Photos }
 
 if ($FullCycle) {
     Stop-Wildid "*wildid*"
     Start-Sleep -Seconds 3
 
-    Step "install again with the box unticked: the command goes"
-    Install-Wildid @('/MERGETASKS="!explorermenu"')
-    Assert-NotRegistered
+    Check "install again with the box unticked: the command goes" {
+        Install-Wildid @('/MERGETASKS="!explorermenu"')
+        Assert-NotRegistered
+    }
 
-    Step "install again with the box ticked: the command is back"
-    Install-Wildid @('/MERGETASKS="explorermenu"')
-    Assert-Registered
+    Check "install again with the box ticked: the command is back" {
+        Install-Wildid @('/MERGETASKS="explorermenu"')
+        Assert-Registered
+    }
 
-    Step "uninstall: the command goes with the program"
-    Uninstall-Wildid
-    Assert-NotRegistered
-    if (Test-Path (Join-Path $app "app")) { throw "the program folder is still there: $app" }
+    Check "uninstall: the command goes with the program" {
+        Uninstall-Wildid
+        Assert-NotRegistered
+        if (Test-Path (Join-Path $app "app")) { throw "the program folder is still there: $app" }
+    }
 }
 
 Write-Host ""
+if ($script:Failures.Count -gt 0) {
+    Write-Host "smoke FAILED:"
+    foreach ($failure in $script:Failures) { Write-Host ("  " + $failure) }
+    exit 1
+}
 Write-Host "smoke passed"

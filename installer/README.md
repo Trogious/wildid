@@ -66,9 +66,13 @@ when started by hand.
   leaves a console window open for the server's lifetime. The launcher's own console still
   flashes briefly; that is expected.
 - For the same reason the right-click command is registered as
-  `%SystemRoot%\System32\conhost.exe --headless "...\pythonw.exe" -m wildid.explorer "%1"`:
+  `"C:\Windows\System32\conhost.exe" --headless "...\pythonw.exe" -m wildid.explorer "%1"`:
   the console host with `--headless` gives the launcher a console without a window, so
   nothing flashes and nothing stays next to the result window.
+- Setup is a 32-bit program. A registry value that begins with `%SystemRoot%\System32` is
+  rewritten to `SysWOW64` by Windows when such a program stores it, and `{sys}` is `SysWOW64`
+  for it too. The command above is therefore written with the path spelled out and quoted
+  (`{win}\System32`). Found by the first run of `smoke.ps1` on a runner (2026-11-28).
 
 ## macOS (Apple Silicon)
 
