@@ -339,7 +339,8 @@ summary {
 summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font-family: var(--font-mono); color: var(--ink-2); }
 details[open] > summary::after { content: "\2212"; }
-details > :not(summary) { margin-inline: 1rem; }
+/* the prefixed forms outrank `.prose p` and `.steps p`, which would otherwise take the side margins away */
+details > :not(summary), .prose details > :not(summary), .steps details > :not(summary) { margin-inline: 1rem; }
 details > :last-child { margin-bottom: 1rem; }
 
 /* ---------- detail pages ---------- */
