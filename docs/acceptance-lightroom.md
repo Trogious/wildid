@@ -371,6 +371,39 @@ uv run python -c "import json,sys; a,b=(json.load(open(p,encoding='utf-8'))['res
 - [ ] `--write-xmp --dry-run` on a folder with TIFF and PNG files: they are counted as
       unsupported, and no `.xmp` is planned next to them.
 
+## G. Right-click command in Windows Explorer (added 2026-11-28, not run on this box)
+
+ADR 0009. Built in a Linux container; what ran where is in the entry of 2026-11-28 in
+`docs/acceptance.md`. Nothing below has been done on this box.
+
+- [ ] Run the new installer over the installed WildID: a page "Select Additional Tasks" shows
+      the box "Add "Identify species with WildID" to the right-click menu of photo files",
+      ticked.
+- [ ] `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1 -Shots C:\Temp\wildid-smoke`
+      ends with "smoke passed": the registry entries, what Explorer offers for a photo, three
+      launches that become one window, no console window. It installs and removes nothing.
+      Look at the pictures it leaves in the folder.
+- [ ] In Explorer, right-click one ARW (Windows 11: "Show more options") and choose "Identify
+      species with WildID". A window opens at once and no black console window appears; the
+      engine starts, the model loads, the photo gets its card. Note the seconds from the click
+      to the answer with the engine stopped, and again with it running.
+- [ ] Select 20 photos of mixed kinds (ARW, JPEG, TIFF, PNG): one window, 20 cards in the
+      order of the file names, a thumbnail on each, the status line counting up and then the
+      summary. Three of the names are what the plug-in gives the same photos with its dialog
+      left as it comes and no place.
+- [ ] Select 100 photos, then 101: the command is offered for 100 and not for 101 (Microsoft's
+      documented limit, tried nowhere yet).
+- [ ] The window is sharp at the display's scaling, nothing is clipped, and the taskbar shows
+      WildID's emblem, not Python's. Note anything that reads badly.
+- [ ] "Copy results", then paste into a spreadsheet: one row per photo, five columns.
+- [ ] With Lightroom's server running, a right-click run uses that same server: "WildID:
+      server status" shows one server and the model is not loaded a second time.
+- [ ] Fifteen minutes after a right-click run with nothing else going on, the server has gone.
+- [ ] Install again with the box unticked: the command is gone. Tick it again: it is back.
+      Uninstall: it is gone.
+- [ ] `wildid.cmd <folder> --server` prints the blocks that `wildid.cmd <folder>` prints, and
+      the second call comes back in a fraction of the time while the server is running.
+
 ## When something fails
 
 Fix-or-file per deviation with: the step number, the artifact (sidecar file, serve log,

@@ -742,10 +742,20 @@ Rules:
     - **Open:** nothing was run on the owner's samples or machines. Section F of
       `docs/acceptance-lightroom.md` and of `docs/acceptance-macos.md` lists what is left,
       first of all the comparison on `sample-jpg/` that ADR 0003 §5 asks for.
-15. **Windows Explorer context menu. Parked by the owner on 2026-11-28**, nothing built
-    and nothing designed further. The request: a right-click entry "Identify species with
-    WildID" on every supported file type, with the server behaving as it does for the
-    Lightroom plug-in. It waits for the owner's word.
+15. **Windows Explorer context menu. Built 2026-11-28** (parked by the owner that morning,
+    then: build it, decisions 3 to 6 as recommended, and show the result in a clear window).
+    A right-click entry "Identify species with WildID" on every file type the engine reads;
+    the server is not changed and is used as the Lightroom plug-in uses it (ADR 0009).
+    - Decisions: results in a window only, nothing written; the plug-in's default settings
+      and no place list; several selected files gathered into one run; an installer checkbox
+      that is ticked by default.
+    - Parts: `wildid.client` (the plug-in's server client in Python), `wildid.gather` (one
+      run from Windows' one launch per file), `wildid.window` (the result window, tkinter and
+      Pillow only), `wildid.explorer` (what the registered command starts), `--server` on the
+      command line, the `[Tasks]` and `[Registry]` entries of the installer, and
+      `installer/windows/smoke/smoke.ps1` with its hand-started workflow.
+    - Run in a Linux container with the real model (`docs/acceptance.md`, 2026-11-28).
+      **Open:** everything on Windows, section G of `docs/acceptance-lightroom.md`.
 
 ---
 

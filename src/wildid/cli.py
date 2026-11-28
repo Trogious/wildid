@@ -339,6 +339,17 @@ def classify(
             rich_help_panel=RUNTIME_PANEL,
         ),
     ] = False,
+    server: Annotated[
+        bool,
+        typer.Option(
+            "--server",
+            help="Send the files to the local wildid server and print its answers, without "
+            "loading a model in this process. The server is started when it is not running "
+            "(as the Lightroom plug-in starts it) and leaves after its idle time. Device, "
+            "precision and loader threads are the server's own; places must be prefetched.",
+            rich_help_panel=RUNTIME_PANEL,
+        ),
+    ] = False,
     crop: Annotated[
         bool,
         typer.Option(
@@ -502,6 +513,59 @@ def classify(
         )
     top_k = k or (TOP_K_FILE if single else TOP_K_DIRECTORY)
     log.info("%d image(s) under %s", len(paths), path)
+
+    if server:
+        unsupported = {
+            "--device": device is not Device.auto,
+            "--precision": precision is not DEFAULT_PRECISION_CHOICE,
+            "--workers": workers is not None,
+            "--refresh-geo": refresh_geo,
+            "--write-xmp": write_xmp,
+        }
+        named = [flag for flag, given in unsupported.items() if given]
+        if named:
+            raise _fail(
+                f"--server cannot be combined with {', '.join(named)}: device, precision and "
+                "loader threads are the running server's own, it never fetches a place list, "
+                "and sidecars are written by a run without --server",
+                EXIT_USAGE,
+            )
+        geo: dict | None = None
+        if geo_auto:
+            geo = {"auto": True, "level": geo_level.value, "taxa": taxa, "rank": geo_rank.value}
+        elif any(v is not None for v in (continent, country, region, place_id)):
+            geo = {
+                "continent": continent,
+                "country": country,
+                "region": region,
+                "place_id": place_id,
+                "taxa": taxa,
+                "rank": geo_rank.value,
+            }
+        with_stage = crop or second_opinion
+        code = _run_via_server(
+            path,
+            paths,
+            {
+                "model": model.value,
+                "k": top_k,
+                "batch_size": batch_size,
+                "geo": geo,
+                "crop": crop or None,
+                "crop_exact": crop_exact or None,
+                "second_opinion": second_opinion or None,
+                "detector": detector.value if with_stage else None,
+                # a single file always gets the unconstrained cross-check, as without --server
+                "anomaly": anomaly_check or single,
+                "min_score": min_score,
+                "keyword_root": keyword_root,
+            },
+            single=single,
+            text=as_text,
+            output=output,
+        )
+        log.debug("done in %.1f s", time.perf_counter() - t_start)
+        raise typer.Exit(code)
 
     # --- geo list: resolved before the model loads (fast, and fails fast) --------------------
     geo_list = None
@@ -689,6 +753,90 @@ def classify(
             print(payload, end="", flush=True)
     log.debug("done in %.1f s", time.perf_counter() - t_start)
     raise typer.Exit(code)
+
+
+def _run_via_server(
+    root: Path,
+    paths: list[Path],
+    options: dict,
+    *,
+    single: bool,
+    text: bool,
+    output: Path | None,
+) -> int:
+    """`--server`: the files go to the local daemon in chunks, as the Lightroom plug-in sends
+    them, and its answers are printed in the usual form."""
+    from wildid import client
+    from wildid.output import block_from_result, candidates_from_document
+    from wildid.pipeline import label_of
+
+    def on_state(state: str) -> None:
+        if state == client.STARTING:
+            log.info("starting the wildid server")
+        elif state == client.LOADING:
+            log.info("the wildid server is loading its model")
+
+    try:
+        health = client.ensure_ready(on_state=on_state)
+        if not (health.get("models") or {}).get(options["model"], {}).get("loaded"):
+            log.info("the wildid server is loading %s", options["model"])
+            client.warmup(options["model"])
+        merged: dict | None = None
+        failed: list[tuple[str, str]] = []
+        n_ok = 0
+        t0 = time.perf_counter()
+        for _part, document in client.classify_chunks([str(p) for p in paths], options):
+            if merged is None:
+                merged = dict(document, results=[])
+                if text:
+                    print(
+                        header(
+                            document["model"],
+                            document["device"],
+                            candidates_from_document(document),
+                            precision=document.get("precision"),
+                        ),
+                        flush=True,
+                    )
+            blocks = []
+            for result in document.get("results") or []:
+                label = label_of(Path(result["path"]), None if single else root)
+                result["label"] = label
+                merged["results"].append(result)
+                if not result.get("ok"):
+                    failed.append((label, result.get("error") or "unknown error"))
+                    continue
+                n_ok += 1
+                if text:
+                    place_label = (document.get("candidates") or {}).get("place_label")
+                    blocks.append(block_from_result(result, label=label, place_label=place_label))
+            if blocks:
+                print("\n".join(blocks), flush=True)
+    except client.ServerError as exc:
+        # 400: the request (a place list that was never prefetched, an unknown option);
+        # anything else: the server or its model
+        raise _fail(str(exc), EXIT_USAGE if exc.status == 400 else EXIT_MODEL) from exc
+    elapsed = time.perf_counter() - t0
+    log.info(
+        "%d classified, %d failed, %.1f s (%.1f img/s) through the server",
+        n_ok,
+        len(failed),
+        elapsed,
+        n_ok / elapsed if elapsed > 0 else 0.0,
+    )
+    if single and failed:
+        err.print(f"[bold red]error:[/bold red] {failed[0][0]}: {failed[0][1]}")
+    elif failed:
+        err.print(failures(failed))
+    if not text and merged is not None:
+        payload = json.dumps(merged, ensure_ascii=False, indent=2) + "\n"
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(payload, encoding="utf-8")
+            log.info("wrote %s (%d results)", output, len(merged["results"]))
+        else:
+            print(payload, end="", flush=True)
+    return EXIT_ALL_FAILED if n_ok == 0 else EXIT_OK
 
 
 def _render_block(fr: FileResult, place_label: str | None) -> str:

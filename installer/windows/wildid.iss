@@ -42,6 +42,65 @@ Source: "payload\wildid.lrplugin\*"; DestDir: "{userappdata}\Adobe\Lightroom\Mod
 Name: "{userprograms}\WildID\WildID Setup"; Filename: "{app}\wildid-setup.cmd"; WorkingDir: "{app}"
 Name: "{userprograms}\WildID\WildID Server"; Filename: "{app}\wildid-server-start.cmd"; WorkingDir: "{app}"
 
+[Tasks]
+; ADR 0009, decision 6: a checkbox, ticked unless the user unticks it. Setup remembers the
+; choice for the next installation over this one.
+Name: "explorermenu"; Description: "Add ""Identify species with WildID"" to the right-click menu of photo files"; GroupDescription: "Windows Explorer:"
+
+[Registry]
+; The right-click command, for this user only and for every file type the engine reads
+; (wildid.constants.DEFAULT_EXTENSIONS; tests/test_installer_windows.py keeps the two lists the
+; same). SystemFileAssociations adds a command to a file type whichever program opens it.
+; MultiSelectModel=Player lifts Explorer's limit from 15 selected files to 100; Explorer still
+; starts the command once per file, and wildid.gather makes one run of them.
+; The environment's pythonw.exe is uv's launcher and a console program (installer/README.md,
+; "Known Windows behaviour"): started by Explorer as it is, it would open a console window that
+; stays for as long as the result window does. "conhost.exe --headless" gives it a console
+; without a window. conhost.exe is named by its full path, as Windows names its own commands
+; (%SystemRoot% in an expandable value): a bare name would be looked for in the photo's folder
+; first, and {sys} is SysWOW64 for this 32-bit Setup. Removing the keys on uninstall is
+; uninsdeletekey's job; removing them when the box is unticked on a later installation is
+; RemoveExplorerMenu's.
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.png\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tif\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.tiff\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.arw\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr2\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.cr3\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dng\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.nef\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.orf\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.raf\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify"; ValueType: string; ValueName: ""; ValueData: "Identify species with WildID"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.rw2\shell\WildID.Identify\command"; ValueType: expandsz; ValueName: ""; ValueData: "%SystemRoot%\System32\conhost.exe --headless ""{app}\app\.venv\Scripts\pythonw.exe"" -m wildid.explorer ""%1"""; Tasks: explorermenu
+
 [Run]
 ; Resolve the locked Python environment (uv also provisions the pinned Python itself).
 ; PyTorch is several GB: needs the network; progress shows in the console window.
@@ -49,7 +108,7 @@ Filename: "{app}\uv.exe"; Parameters: "sync --frozen --project ""{app}\app"""; \
   StatusMsg: "Installing the Python environment (several GB, needs the network)..."; \
   Flags: waituntilterminated
 Filename: "{app}\wildid-setup.cmd"; Description: "Run the WildID setup wizard now (model download and offline check)"; \
-  Flags: postinstall nowait
+  Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
 ; The env and compiled caches live under {app}; model + geo caches survive on purpose
@@ -67,12 +126,40 @@ begin
   Result := T;
 end;
 
+{ The right-click command of every file type, for an installation with the box unticked over
+  one that had it ticked. The list is wildid.constants.DEFAULT_EXTENSIONS, as in [Registry]. }
+procedure RemoveExplorerMenu();
+var
+  Rest, Ext: String;
+  P: Integer;
+begin
+  Rest := 'jpg,jpeg,png,tif,tiff,arw,cr2,cr3,dng,nef,orf,raf,rw2';
+  while Rest <> '' do
+  begin
+    P := Pos(',', Rest);
+    if P = 0 then
+    begin
+      Ext := Rest;
+      Rest := '';
+    end
+    else
+    begin
+      Ext := Copy(Rest, 1, P - 1);
+      Rest := Copy(Rest, P + 1, Length(Rest));
+    end;
+    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER,
+      'Software\Classes\SystemFileAssociations\.' + Ext + '\shell\WildID.Identify');
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   PluginDir, Content: String;
 begin
   if CurStep = ssPostInstall then
   begin
+    if not WizardIsTaskSelected('explorermenu') then
+      RemoveExplorerMenu();
     { engine.json tells the Lightroom plugin where the engine and its cache live. }
     PluginDir := ExpandConstant('{userappdata}\Adobe\Lightroom\Modules\wildid.lrplugin');
     Content := '{' + #13#10

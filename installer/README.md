@@ -32,8 +32,27 @@ with Inno Setup 6 into `output\WildID-Setup-<version>.exe`.
    find, start and stop the engine.
 4. Start-menu entries: **WildID Setup** (the first-run wizard: model download → offline
    verification; it offers an optional Hugging Face token first) and **WildID Server**.
-5. Uninstall removes the program and the plugin but keeps the caches
+   A silent installation (`/VERYSILENT`) does not open the wizard.
+5. With the box "Add "Identify species with WildID" to the right-click menu of photo files"
+   ticked (it is, unless unticked): writes that command for every file type the engine reads
+   under `HKCU\Software\Classes\SystemFileAssociations\.<ext>\shell\WildID.Identify`
+   (ADR 0009). Installing again with the box unticked removes it.
+6. Uninstall removes the program, the plugin and the right-click command but keeps the caches
    (`%LOCALAPPDATA%\wildid`, the Hugging Face cache), so a reinstall needs no re-download.
+
+## Checking an installation (`smoke\smoke.ps1`)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1 -Shots C:\Temp\wildid-smoke
+```
+
+Looks at the WildID that is installed and changes nothing: the registry entries of the
+right-click command, what Explorer offers for a photo, the command started for three photos
+at once (one window must come of it, and no console window), and the window with made-up
+sample answers. Pictures of the screen go to `-Shots`. With `-FullCycle` it also installs,
+reinstalls with the box unticked and ticked, and **uninstalls WildID**: that mode is for a
+throw-away machine, and `.github/workflows/windows-smoke.yml` runs it on a Windows runner
+when started by hand.
 
 ## Known Windows behaviour
 
@@ -46,6 +65,10 @@ with Inno Setup 6 into `output\WildID-Setup-<version>.exe`.
   uv's venv `pythonw.exe` is a console-subsystem trampoline (uv 0.11), so a plain `start`
   leaves a console window open for the server's lifetime. The launcher's own console still
   flashes briefly; that is expected.
+- For the same reason the right-click command is registered as
+  `%SystemRoot%\System32\conhost.exe --headless "...\pythonw.exe" -m wildid.explorer "%1"`:
+  the console host with `--headless` gives the launcher a console without a window, so
+  nothing flashes and nothing stays next to the result window.
 
 ## macOS (Apple Silicon)
 

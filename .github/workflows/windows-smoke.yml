@@ -1,0 +1,54 @@
+# The Windows right-click command on a real Windows (ADR 0009).
+#
+# Started by hand only (Actions -> windows smoke -> Run workflow). It builds the installer as
+# release.yml does, then runs installer/windows/smoke/smoke.ps1 -FullCycle on the runner:
+# a silent install with the box for the command ticked (the default), the registry, what
+# Explorer offers for a photo, the command started for three photos at once (one window must
+# come of it), pictures of the window, an install with the box unticked, one with it ticked
+# again, and the uninstall. The runner has no model, so the window ends by saying what is
+# missing; a second picture shows it with made-up answers.
+#
+# It creates no tag and no release, and nothing depends on it: release.yml is unchanged.
+# The pictures and installer logs are kept for one day as the artifact "windows-smoke".
+
+name: windows smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      uv_version:
+        description: "uv version bundled into the installer (keep in step with release.yml)"
+        type: string
+        default: "0.11.32"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: right-click command (install, look, uninstall)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Inno Setup 6 (preinstalled on the runner image; install if missing)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          Write-Host "ISCC: $iscc"
+      - name: Build installer (build.ps1 - pinned uv.exe, payload staging, ISCC)
+        shell: pwsh
+        working-directory: installer/windows
+        run: ./build.ps1 -UvVersion "${{ inputs.uv_version || '0.11.32' }}"
+      - name: Install, check, look, reinstall, uninstall (smoke.ps1 -FullCycle)
+        shell: pwsh
+        run: ./installer/windows/smoke/smoke.ps1 -FullCycle -Shots "$env:RUNNER_TEMP\wildid-smoke"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-smoke
+          path: ${{ runner.temp }}/wildid-smoke
+          if-no-files-found: warn
+          retention-days: 1

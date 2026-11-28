@@ -69,6 +69,7 @@ uv run wildid photos/ --precision fp16                  # fastest; may change ~0
 uv run wildid photos/ --format json --output run.json   # machine-readable results incl. suggested keywords
 uv run wildid /media/card/DCIM --write-xmp --country Brazil   # keyword sidecars before Lightroom import
 uv run wildid serve                                     # local daemon for the Lightroom plugin
+uv run wildid photos/ --server                          # through that daemon: no model load in this process
 ```
 
 Results are plain text blocks on **stdout**; progress, warnings and logs go to **stderr**, so
@@ -229,6 +230,31 @@ installer that ships engine + plugin together lives in [installer/](installer/RE
 to a macOS download for Apple Silicon (a zip with `install.sh`; built, acceptance open), and
 `wildid setup` is the guided first-run (downloads → offline verification; a Hugging Face
 token is optional, the repos are public). Design decisions: `docs/decisions/0005-lightroom-integration.md`.
+
+`--server` makes the command line a client of that same daemon: the files go to it in chunks
+of 24, as the plugin sends them, and the usual text or JSON comes back without a model being
+loaded in the calling process. The daemon is started when it is not running and leaves after
+its idle time. Device, precision and loader threads are the daemon's own, so `--device`,
+`--precision` and `--workers` are refused together with `--server`, as are `--refresh-geo` and
+`--write-xmp`; place lists must have been prefetched.
+
+### Windows: right-click a photo
+
+The Windows installer adds "Identify species with WildID" to the right-click menu of every
+file type wildid reads, unless its box is unticked during installation (ADR 0009). On
+Windows 11 the entry is under "Show more options". Select one photo or several, choose it,
+and a window lists each photo with its thumbnail, the name found, the score and the next
+candidates; photos the engine flags get a "Review" mark with the reason.
+
+- It is one more client of the daemon above, with the settings the Lightroom plugin starts
+  with: `bioclip-2`, the detector crop, review under a score of 0.5, no place list.
+- Nothing is saved. No keywords, no sidecars, no change to any file; "Copy results" puts a
+  table on the clipboard.
+- Windows starts the command once per selected file; wildid gathers the launches into one run
+  and one window. Explorer offers the command for up to 100 selected files.
+- Built and run in a Linux container with the real model (`docs/acceptance.md`); it has not
+  been run on a photographer's PC. To check an installed WildID:
+  `powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1`.
 
 ## Offline operation and the pre-trip checklist
 

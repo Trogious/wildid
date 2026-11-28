@@ -1803,3 +1803,46 @@ Windows box nor the Mac has run this code.
   camera workflow. The plug-in on a PNG or TIFF photo in a catalog. Throughput of a whole
   folder of PNG or TIFF files. The boxes for these are in `docs/acceptance-lightroom.md`
   and `docs/acceptance-macos.md`.
+
+## Windows right-click command, built and run in a Linux container (2026-11-28)
+
+ADR 0009, backlog item 15. Everything in this entry ran in the Linux container the change was
+built in (4 processor cores, no GPU, the locked environment; tkinter there is Tcl/Tk 9.0
+without smooth fonts). No Windows machine is in it.
+
+- **Unit tests.** `uv run pytest`: 365 passed, 10 skipped without a screen (301 and 8 before
+  the change); 367 passed, 8 skipped under a virtual screen, where the two tests that open
+  the real window run. `ruff check` clean. The client, the command-line switch and the window
+  are tested against a real server on 127.0.0.1 with the stand-in classifier.
+- **One run from many launches.** `wildid.gather` with real processes started at the same
+  instant, as Explorer starts them: 2, 12 and 40 launches, no path lost and none taken twice
+  in any run; 16 launches with a longer quiet period ended in exactly one collector. A lock
+  left by a launch that died is taken over, a path left by a run that never happened is
+  dropped.
+- **End to end with the real model.** Six launches of `python -m wildid.explorer`, one per
+  file and all at once (a JPEG, a PNG, a TIFF, an ARW, a damaged JPEG, another JPEG), under
+  a virtual screen, `bioclip-2` on the processor, detector cached: one launch stayed and
+  showed the window, five left; the window was up within a second ("Collecting the selected
+  photos"), showed the six cards with their thumbnails while the engine started, and ended
+  with "5 of 6 identified, 4 to review, 1 could not be read". The bear was *Ursus arctos*
+  0.70 with its crop, as the same run on the command line gives; the damaged file had its
+  own card. The server had been started by the client with the plain `wildid serve` and was
+  the only one running.
+- **A long first start.** In the first of those runs the engine stayed in "Loading the
+  model" for more than two minutes: the 4.5 GB of model files were no longer in the system's
+  file cache and came off the disk slowly. The server was reading, not hanging (asking for
+  its health some 2,300 times during four later starts never held a start up; those took 8
+  to 13 s). The window now shows the seconds it has been waiting, and gives up after 300 s
+  with the server's own message, as the plug-in does.
+- **`--server`.** `wildid bear5x.jpg --server` against the running server: 1.0 s from start
+  to finish, with the five names and scores of the run that loads the model itself (which
+  takes about 20 s on this machine's processor). In the tests a folder of 26 files goes in
+  two chunks and comes back as one JSON document, and a single file prints, character for
+  character, what the run without `--server` prints.
+- **What could not be judged here.** How the window looks on Windows: the fonts in this
+  container are coarse bitmaps, so only the layout was looked at (the finished list, the run
+  in progress, the refusal with its hint). Whether the registered command opens without a
+  console window: `installer/README.md` records that the environment's `pythonw.exe` is a
+  console program, so the command goes through `conhost.exe --headless`; that was written
+  without a Windows to try it on. Inno Setup was not available: the installer script was
+  checked by a test that reads it, not by compiling it.
