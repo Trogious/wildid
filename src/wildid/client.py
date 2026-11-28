@@ -130,29 +130,40 @@ def check_protocol(state: dict) -> None:
         )
 
 
+# Windows process creation flags, by value: `subprocess` has the names on Windows only.
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+CREATE_NO_WINDOW = 0x08000000
+
+
+def server_start_options(platform: str) -> dict:
+    """How the server process is set apart from the program that starts it.
+
+    On Windows it gets a console of its own that has no window. It must not be started
+    without any console (DETACHED_PROCESS): the environment's interpreter is uv's launcher,
+    which starts the real `python.exe`, a console program, and a console program whose
+    parent has no console is given a new one with a visible window. The first run of the
+    Windows check showed exactly that window, open for as long as the server lived."""
+    if platform == "win32":
+        return {"creationflags": CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
 def start_server() -> None:
-    """Start `wildid serve`, detached, exactly as the installed launcher does: no arguments,
-    so the server's own defaults apply. On Windows the windowless interpreter is used."""
+    """Start `wildid serve` on its own, exactly as the installed launcher does: no arguments,
+    so the server's own defaults apply, and no window."""
     executable = Path(sys.executable)
     if sys.platform == "win32":
         windowless = executable.with_name("pythonw.exe")
         if windowless.exists():
             executable = windowless
-    kwargs: dict = {
-        "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
-        "close_fds": True,
-    }
-    if sys.platform == "win32":
-        kwargs["creationflags"] = (
-            subprocess.DETACHED_PROCESS
-            | subprocess.CREATE_NEW_PROCESS_GROUP
-            | subprocess.CREATE_NO_WINDOW
-        )
-    else:
-        kwargs["start_new_session"] = True
-    subprocess.Popen([str(executable), "-m", "wildid", "serve"], **kwargs)  # noqa: S603
+    subprocess.Popen(  # noqa: S603
+        [str(executable), "-m", "wildid", "serve"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+        **server_start_options(sys.platform),
+    )
 
 
 def ensure_ready(

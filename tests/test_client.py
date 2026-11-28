@@ -178,7 +178,7 @@ def test_warmup_loads_the_named_model(running):
         client.warmup("nope")
 
 
-def test_start_server_runs_the_plain_serve_command_detached(monkeypatch):
+def test_start_server_runs_the_plain_serve_command_on_its_own(monkeypatch):
     calls = []
     monkeypatch.setattr(subprocess, "Popen", lambda args, **kwargs: calls.append((args, kwargs)))
     client.start_server()
@@ -188,9 +188,26 @@ def test_start_server_runs_the_plain_serve_command_detached(monkeypatch):
     assert kwargs["stdin"] is subprocess.DEVNULL and kwargs["stdout"] is subprocess.DEVNULL
     if sys.platform == "win32":
         assert args[0].lower().endswith(("pythonw.exe", "python.exe"))
-        assert kwargs["creationflags"] & subprocess.DETACHED_PROCESS
     else:
-        assert args[0] == sys.executable and kwargs["start_new_session"] is True
+        assert args[0] == sys.executable
+    for key, value in client.server_start_options(sys.platform).items():
+        assert kwargs[key] == value
+
+
+def test_on_windows_the_server_gets_a_console_without_a_window():
+    # Without any console (DETACHED_PROCESS, 0x8) uv's launcher starts the real python.exe
+    # into a new console WITH a window: seen on the Windows runner, open while the server ran.
+    detached_process, create_new_console = 0x00000008, 0x00000010
+    options = client.server_start_options("win32")
+    assert set(options) == {"creationflags"}
+    flags = options["creationflags"]
+    assert flags & client.CREATE_NO_WINDOW and flags & client.CREATE_NEW_PROCESS_GROUP
+    assert not flags & detached_process and not flags & create_new_console
+    if sys.platform == "win32":  # the values are Windows' own
+        assert client.CREATE_NO_WINDOW == subprocess.CREATE_NO_WINDOW
+        assert client.CREATE_NEW_PROCESS_GROUP == subprocess.CREATE_NEW_PROCESS_GROUP
+    assert client.server_start_options("linux") == {"start_new_session": True}
+    assert client.server_start_options("darwin") == {"start_new_session": True}
 
 
 def test_requests_never_go_through_a_proxy(running, monkeypatch):

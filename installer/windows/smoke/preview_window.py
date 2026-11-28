@@ -96,6 +96,9 @@ def main(argv: list[str]) -> int:
 
         view.root.update()
         ImageGrab.grab().save(out)
+        size = f"{view.root.winfo_width()}x{view.root.winfo_height()}"
+        scroll = "the cards scroll" if view.scrollbar.winfo_ismapped() else "no scrollbar"
+        print(f"{total} photo(s), {state}: window {size} px, {scroll}")
         view.close()
 
     view.root.after(5000, grab)  # long enough for the thumbnails of large files

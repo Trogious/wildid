@@ -11,13 +11,20 @@
 #       same checks, installs again with the box unticked, then ticked, and UNINSTALLS WildID
 #       at the end. Never use it on a machine whose WildID you want to keep.
 #
-# Pictures of the screen and the installer logs go to -Shots. Plain ASCII on purpose, and no
-# PowerShell 7 syntax: Windows PowerShell 5.1 must be able to run this.
+#   ... -Models
+#       Downloads the default model and the detector first (wildid prefetch, about 5 GB), so
+#       that the window ends with real answers. Without it, a machine that has no model ends
+#       with the window saying what is missing, which is a check of its own.
+#
+# Pictures of the screen, the list of windows that appeared and the installer logs go to
+# -Shots. Plain ASCII on purpose, and no PowerShell 7 syntax: Windows PowerShell 5.1 must be
+# able to run this.
 
 param(
     [string]$Shots = (Join-Path $PWD "wildid-smoke"),
     [string]$Installer = "",
-    [switch]$FullCycle
+    [switch]$FullCycle,
+    [switch]$Models
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,6 +34,7 @@ $app = Join-Path $env:LOCALAPPDATA "Programs\WildID"
 $py = Join-Path $app "app\.venv\Scripts\python.exe"
 $pyw = Join-Path $app "app\.venv\Scripts\pythonw.exe"
 $verb = "Identify species with WildID"
+$title = "WildID: identify species"
 $script:Exts = $null
 $script:Failures = @()
 $script:Photos = $null
@@ -151,55 +159,157 @@ function Get-Subsystem([string]$exe) {
     return ([string]$text).Trim()
 }
 
+function Start-Watch([int]$seconds, [string]$name) {
+    # every window that appears from now on is noted in a file (watch_windows.py)
+    $out = Join-Path $Shots $name
+    Remove-Item $out, ($out + ".started") -ErrorAction SilentlyContinue
+    $arguments = @(('"' + (Join-Path $here "watch_windows.py") + '"'), $seconds, ('"' + $out + '"'))
+    $process = Start-Process -FilePath $py -ArgumentList $arguments -NoNewWindow -PassThru
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((-not (Test-Path ($out + ".started"))) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 100 }
+    if (-not (Test-Path ($out + ".started"))) { throw "the watch on the screen did not start" }
+    return @{ Process = $process; Out = $out }
+}
+
+function Get-Watched($watch) {
+    # what the watch saw: one object per window that appeared
+    [void]$watch.Process.WaitForExit(90000)
+    Remove-Item ($watch.Out + ".started") -ErrorAction SilentlyContinue
+    if (-not (Test-Path $watch.Out)) { throw "the watch on the screen left no report" }
+    $seen = @()
+    foreach ($line in @(Get-Content -LiteralPath $watch.Out -Encoding UTF8)) {
+        $parts = ([string]$line).Split("`t")
+        if ($parts.Count -ge 4) {
+            $seen += New-Object PSObject -Property @{ At = $parts[0]; Class = $parts[1]; Program = $parts[2]; Title = $parts[3] }
+        }
+    }
+    foreach ($window in $seen) {
+        Write-Host ("  appeared after " + $window.At + " s: '" + $window.Title + "' (" + $window.Class + ", " + $window.Program + ")")
+    }
+    return $seen
+}
+
+function Test-Console($window) {
+    # a console window, by its class, by the program that owns it or by its title
+    $classes = @("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS")
+    $programs = @("conhost.exe", "OpenConsole.exe", "WindowsTerminal.exe", "cmd.exe")
+    return (($classes -contains $window.Class) -or ($programs -contains $window.Program) -or ($window.Title -like "*python*"))
+}
+
+function Get-WindowProblems($seen) {
+    # one window of ours, and no console window, not even one that only flashed
+    $problems = @()
+    $consoles = @($seen | Where-Object { Test-Console $_ })
+    if ($consoles.Count -gt 0) {
+        $problems += ("a console window appeared: " + (($consoles | ForEach-Object { "'" + $_.Title + "' (" + $_.Program + ")" }) -join " | "))
+    }
+    $ours = @($seen | Where-Object { $_.Title -eq $title })
+    if ($ours.Count -ne 1) { $problems += ("expected one window titled '" + $title + "', saw " + $ours.Count) }
+    return $problems
+}
+
+function Start-Verb($folder, [string]$name) {
+    # the command, started through the shell by its menu entry: what a click on it does
+    $entry = $folder.ParseName($name).Verbs() | Where-Object { (([string]$_.Name) -replace "&", "") -eq $verb }
+    if ($null -eq $entry) { throw ("no menu entry to start for " + $name) }
+    $entry.DoIt()
+}
+
+function Close-Window {
+    # close the window as a person does, and see that the server outlives it
+    $problems = @()
+    $shown = @(Get-Process | Where-Object { $_.MainWindowTitle -eq $title })
+    if ($shown.Count -ne 1) { $problems += ("expected one open window titled '" + $title + "', found " + $shown.Count) }
+    foreach ($process in $shown) { [void]$process.CloseMainWindow() }
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((@(Get-WildidProcesses "*wildid.explorer*").Count -gt 0) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 500 }
+    if (@(Get-WildidProcesses "*wildid.explorer*").Count -gt 0) {
+        $problems += "the window did not close when asked to"
+        Stop-Wildid "*wildid.explorer*"
+    }
+    Start-Sleep -Seconds 5
+    $state = Get-EngineState
+    if ($state -eq "none") {
+        $problems += "the server ended with the window; it must stay for the next photos"
+    } else {
+        Write-Host "the window is closed and the server is still there ($state)"
+    }
+    return $problems
+}
+
 function Invoke-Command3([string]$dir) {
     # The command is started through the shell, by its menu entry, once per file and all at
     # once: what Explorer does with a selection of three.
     Write-Host ("the environment's pythonw.exe is of subsystem " + (Get-Subsystem $pyw) + " (2 windowed, 3 console)")
+    $problems = @()
     $shell = New-Object -ComObject Shell.Application
     $folder = $shell.NameSpace($dir)
     $files = @(Get-ChildItem $dir -File | Where-Object { $_.Extension -ne ".txt" })
-    foreach ($file in $files) {
-        $entry = $folder.ParseName($file.Name).Verbs() | Where-Object { (([string]$_.Name) -replace "&", "") -eq $verb }
-        if ($null -eq $entry) { throw ("no menu entry to start for " + $file.Name) }
-        $entry.DoIt()
-    }
+    $watch = Start-Watch 12 "windows-seen-three-photos.txt"
+    foreach ($file in $files) { Start-Verb $folder $file.Name }
     Start-Sleep -Seconds 8
-    Save-Screen "1-window-opens.png"
+    Save-Screen "1-three-photos-window-opens.png"
     foreach ($process in (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*wildid*" -and $_.Name -ne "pwsh.exe" -and $_.Name -ne "powershell.exe" })) {
         Write-Host ("  running: " + $process.Name + " (" + $process.ProcessId + ", parent " + $process.ParentProcessId + ") " + $process.CommandLine)
     }
-    foreach ($process in (Get-Process | Where-Object { $_.MainWindowTitle })) {
-        Write-Host ("  window: '" + $process.MainWindowTitle + "' of " + $process.ProcessName)
-    }
     # one launcher per launch that is still alive; the launcher of the window stays, the others leave
-    $windows = @(Get-WildidProcesses "*wildid.explorer*" | Where-Object { $_.ExecutablePath -like "*\.venv\Scripts\pythonw.exe" })
-    Write-Host ("launches: " + $files.Count + "; launches that stayed to show a window: " + $windows.Count)
-    if ($windows.Count -ne 1) { throw ("expected one window for " + $files.Count + " launches, found " + $windows.Count) }
-    $consoles = @(Get-Process | Where-Object { $_.MainWindowTitle -like "*pythonw.exe*" })
-    if ($consoles.Count -gt 0) { throw ("a console window came along: " + ($consoles | ForEach-Object { $_.MainWindowTitle }) -join " | ") }
-    $shown = @(Get-Process | Where-Object { $_.MainWindowTitle -eq "WildID: identify species" })
-    if ($shown.Count -ne 1) { throw ("expected one visible window titled 'WildID: identify species', found " + $shown.Count) }
-    $deadline = (Get-Date).AddSeconds(300)
+    $launchers = @(Get-WildidProcesses "*wildid.explorer*" | Where-Object { $_.ExecutablePath -like "*\.venv\Scripts\pythonw.exe" })
+    Write-Host ("launches: " + $files.Count + "; launches that stayed to show a window: " + $launchers.Count)
+    if ($launchers.Count -ne 1) { $problems += ("expected one window for " + $files.Count + " launches, found " + $launchers.Count) }
+    $problems += @(Get-WindowProblems @(Get-Watched $watch))
+    $wait = 300
+    if ($Models) { $wait = 900 }
+    $deadline = (Get-Date).AddSeconds($wait)
     $state = "none"
     while ((Get-Date) -lt $deadline) {
         $state = Get-EngineState
         if ($state -eq "ready" -or $state -eq "error") { break }
         Start-Sleep -Seconds 3
     }
-    Write-Host "engine: $state (ready: the models are downloaded; error: the window says what is missing)"
-    if ($state -eq "ready") { Start-Sleep -Seconds 45 } else { Start-Sleep -Seconds 5 }
-    Save-Screen "2-window-answer.png"
-    if ($state -ne "ready" -and $state -ne "error") { throw "the engine neither loaded its model nor said why not" }
-    Stop-Wildid "*wildid.explorer*"
+    Write-Host "engine: $state (ready: the models are there; error: the window says what is missing)"
+    if ($state -eq "ready") { Start-Sleep -Seconds 120 } else { Start-Sleep -Seconds 5 }
+    Save-Screen "2-three-photos-window-answer.png"
+    if ($state -ne "ready" -and $state -ne "error") { $problems += "the engine neither loaded its model nor said why not" }
+    if ($Models -and $state -ne "ready") { $problems += "the models were downloaded and the engine is still not ready" }
+    $problems += @(Close-Window)
+    if ($problems.Count -gt 0) { throw ($problems -join "; ") }
+}
+
+function Invoke-Command1([string]$dir) {
+    # One photo, with the server already running: the usual right-click.
+    $problems = @()
+    $shell = New-Object -ComObject Shell.Application
+    $folder = $shell.NameSpace($dir)
+    $watch = Start-Watch 10 "windows-seen-one-photo.txt"
+    Start-Verb $folder "bear.jpg"
+    $problems += @(Get-WindowProblems @(Get-Watched $watch))
+    if ((Get-EngineState) -eq "ready") { Start-Sleep -Seconds 50 }
+    Save-Screen "3-one-photo-window-answer.png"
+    $problems += @(Close-Window)
+    if ($problems.Count -gt 0) { throw ($problems -join "; ") }
 }
 
 function Show-Samples([string]$dir) {
-    $files = @(Get-ChildItem $dir -File | Where-Object { $_.Extension -ne ".txt" } | ForEach-Object { $_.FullName })
+    # the window with made-up answers, at the sizes it takes for one, three and nine photos
     $preview = Join-Path $here "preview_window.py"
-    & $py $preview (Join-Path $Shots "3-sample-answers.png") @files
-    if ($LASTEXITCODE -ne 0) { throw "the preview of the window failed" }
-    & $py $preview (Join-Path $Shots "4-sample-refusal.png") @files --state error
+    $files = @(Get-ChildItem $dir -File | Where-Object { $_.Extension -ne ".txt" } | ForEach-Object { $_.FullName })
+    $many = Join-Path $Shots "nine"
+    New-Item -ItemType Directory -Force $many | Out-Null
+    $nine = @()
+    foreach ($number in 1..9) {
+        $copy = Join-Path $many ("DSC0000" + $number + ".jpg")
+        Copy-Item (Join-Path $dir "bear.jpg") $copy -Force
+        $nine += $copy
+    }
+    & $py $preview (Join-Path $Shots "4-sample-one-photo.png") (Join-Path $dir "bear.jpg")
+    if ($LASTEXITCODE -ne 0) { throw "the preview of the window failed (one photo)" }
+    & $py $preview (Join-Path $Shots "5-sample-three-photos.png") @files
+    if ($LASTEXITCODE -ne 0) { throw "the preview of the window failed (three photos)" }
+    & $py $preview (Join-Path $Shots "6-sample-nine-photos.png") @nine
+    if ($LASTEXITCODE -ne 0) { throw "the preview of the window failed (nine photos)" }
+    & $py $preview (Join-Path $Shots "7-sample-refusal.png") @files --state error
     if ($LASTEXITCODE -ne 0) { throw "the preview of the refusal failed" }
+    Remove-Item $many -Recurse -Force
 }
 
 function Install-Wildid([string[]]$extra) {
@@ -244,16 +354,45 @@ Check "Explorer offers the command for photos" {
     Assert-Offered $script:Photos
 }
 
-Check "the command on three photos at once gives one window" {
+if ($Models) {
+    Check "download the default model and the detector (wildid prefetch)" {
+        $env:HF_HUB_DISABLE_PROGRESS_BARS = "1"
+        & $py -m wildid prefetch --model bioclip-2 --crop --no-verify
+        if ($LASTEXITCODE -ne 0) { throw "wildid prefetch ended with exit code $LASTEXITCODE" }
+    }
+}
+
+Check "the command on three photos at once: one window, no console window, the server stays" {
     if ($null -eq $script:Photos) { $script:Photos = New-Photos }
     Invoke-Command3 $script:Photos
 }
 Stop-Wildid "*wildid.explorer*"
 
+Check "the command on one photo, the server running: one window, no console window" {
+    Invoke-Command1 $script:Photos
+}
+Stop-Wildid "*wildid.explorer*"
+
+Check "the command line as a client of the same server (wildid PATH --server)" {
+    & $py -m wildid $script:Photos --server --crop
+    $code = $LASTEXITCODE
+    if ($Models) {
+        if ($code -ne 0) { throw "exit code $code, expected 0: the server has its models" }
+    } elseif ((Get-EngineState) -eq "error") {
+        if ($code -ne 2) { throw "exit code $code, expected 2: the server says what is missing" }
+    } elseif ($code -ne 0) {
+        throw "exit code $code, expected 0"
+    }
+    Write-Host "exit code $code"
+}
+
 Check "the window with sample answers (made up: no model is asked)" { Show-Samples $script:Photos }
 
 if ($FullCycle) {
-    Stop-Wildid "*wildid*"
+    # the server too: this machine is about to lose its WildID
+    $running = @(Get-CimInstance Win32_Process | Where-Object {
+        ($_.Name -eq "python.exe" -or $_.Name -eq "pythonw.exe") -and $_.CommandLine -like "*-m wildid*" })
+    foreach ($process in $running) { Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Seconds 3
 
     Check "install again with the box unticked: the command goes" {

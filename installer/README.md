@@ -48,11 +48,15 @@ powershell -ExecutionPolicy Bypass -File installer\windows\smoke\smoke.ps1 -Shot
 
 Looks at the WildID that is installed and changes nothing: the registry entries of the
 right-click command, what Explorer offers for a photo, the command started for three photos
-at once (one window must come of it, and no console window), and the window with made-up
-sample answers. Pictures of the screen go to `-Shots`. With `-FullCycle` it also installs,
-reinstalls with the box unticked and ticked, and **uninstalls WildID**: that mode is for a
-throw-away machine, and `.github/workflows/windows-smoke.yml` runs it on a Windows runner
-when started by hand.
+at once and then for one, `wildid PATH --server`, and the window with made-up sample answers
+for one, three and nine photos. Each time the command is started, `watch_windows.py` notes
+every window that appears: one window must come of it and no console window, not even one
+that only flashes; then the window is closed as a person closes it, and the server must still
+be there. Pictures of the screen and the lists of windows go to `-Shots`. A machine without
+the models ends with the window saying what is missing; `-Models` downloads them first
+(about 5 GB). With `-FullCycle` it also installs, reinstalls with the box unticked and
+ticked, and **uninstalls WildID**: that mode is for a throw-away machine, and
+`.github/workflows/windows-smoke.yml` runs it on a Windows runner when started by hand.
 
 ## Known Windows behaviour
 
@@ -69,6 +73,11 @@ when started by hand.
   `"C:\Windows\System32\conhost.exe" --headless "...\pythonw.exe" -m wildid.explorer "%1"`:
   the console host with `--headless` gives the launcher a console without a window, so
   nothing flashes and nothing stays next to the result window.
+- The same again when the result window starts the server (`client.server_start_options`):
+  the server gets a console that has no window (`CREATE_NO_WINDOW`). Started with no console
+  at all (`DETACHED_PROCESS`), the launcher hands its console program a new console with a
+  window, which stayed open for as long as the server ran. Found by the second run of
+  `smoke.ps1` on a runner (2026-11-28).
 - Setup is a 32-bit program. A registry value that begins with `%SystemRoot%\System32` is
   rewritten to `SysWOW64` by Windows when such a program stores it, and `{sys}` is `SysWOW64`
   for it too. The command above is therefore written with the path spelled out and quoted

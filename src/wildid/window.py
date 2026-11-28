@@ -38,7 +38,13 @@ AMBER_SOFT = "#fdf1dc"
 AMBER_TEXT = "#855000"
 RED = "#a3261d"
 
-THUMB = 104  # the thumbnail tile, in pixels at 96 dpi
+# Sizes in pixels at 96 dpi; the window multiplies them by the display's scale.
+THUMB = 104  # the thumbnail tile
+CARD_PAD = 14  # between a card's edge and what is in it
+MARGIN = 16  # around the cards
+GAP = 10  # between two cards
+WIDTH = 820
+MAX_HEIGHT = 640  # the window grows with its cards up to here, then the cards scroll
 
 WAITING, DONE, FAILED = "waiting", "done", "failed"
 
@@ -441,15 +447,13 @@ class ResultWindow:
         self._jobs: set[str] = set()  # timers still to fire; cancelled when the window closes
         self._closed = False
 
-        self._emblem = tk.PhotoImage(data=base64.b64encode(emblem_png(self.px(64))))
+        self._emblem = self._image(emblem_png(self.px(64)))
         try:
             self.root.iconphoto(True, self._emblem)
         except tk.TclError:
             pass
-        self._emblem_small = tk.PhotoImage(data=base64.b64encode(emblem_png(self.px(30))))
-        self._placeholder = tk.PhotoImage(
-            data=base64.b64encode(placeholder_png(self.px(THUMB), self.px(8)))
-        )
+        self._emblem_small = self._image(emblem_png(self.px(30)))
+        self._placeholder = self._image(placeholder_png(self.px(THUMB), self.px(8)))
 
         # --- header -------------------------------------------------------------------------
         header = tk.Frame(self.root, bg=SURFACE)
@@ -478,7 +482,8 @@ class ResultWindow:
         # --- footer -------------------------------------------------------------------------
         footer = tk.Frame(self.root, bg=SURFACE)
         footer.pack(side="bottom", fill="x")
-        tk.Frame(self.root, bg=LINE, height=1).pack(side="bottom", fill="x")
+        rule = tk.Frame(self.root, bg=LINE, height=1)
+        rule.pack(side="bottom", fill="x")
         foot = tk.Frame(footer, bg=SURFACE)
         foot.pack(fill="x", padx=self.px(18), pady=self.px(10))
         style = ttk.Style(self.root)
@@ -507,8 +512,8 @@ class ResultWindow:
         # --- the cards ----------------------------------------------------------------------
         body = tk.Frame(self.root, bg=BG)
         body.pack(side="top", fill="both", expand=True)
-        self.scrollbar = ttk.Scrollbar(body, orient="vertical")
-        self.scrollbar.pack(side="right", fill="y")
+        self.scrollbar = ttk.Scrollbar(body, orient="vertical")  # shown when cards scroll
+        self._scroll_shown = False
         self.canvas = tk.Canvas(
             body, bg=BG, highlightthickness=0, bd=0, yscrollcommand=self.scrollbar.set
         )
@@ -525,16 +530,33 @@ class ResultWindow:
         self.root.bind("<End>", lambda _e: self.canvas.yview_moveto(1))
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
-        width, height = self.px(820), self.px(640)
+        # The window is as tall as its cards need, from one card up to a cap, and it is put
+        # where it has room to grow to that cap. It follows its cards until the user gives
+        # it a height (`_on_configure`).
+        self.root.update_idletasks()
+        self._chrome = sum(w.winfo_reqheight() for w in (header, self.bar, rule, footer))
+        one_card = self.px(THUMB) + 2 * self.px(CARD_PAD) + 2 * self.px(MARGIN)
+        screen = self.root.winfo_screenheight()
+        self._min_height = self._chrome + one_card
+        self._max_height = max(self._min_height, min(self.px(MAX_HEIGHT), screen - self.px(120)))
+        self._fit = True
+        self._fit_height = self._min_height
+        self._fit_settled = False
+        width = self.px(WIDTH)
         x = max(0, (self.root.winfo_screenwidth() - width) // 2)
-        y = max(0, (self.root.winfo_screenheight() - height) // 3)
-        self.root.geometry(f"{width}x{height}+{x}+{y}")
-        self.root.minsize(self.px(560), self.px(360))
+        y = max(0, (screen - self._max_height) // 3)
+        self.root.geometry(f"{width}x{self._fit_height}+{x}+{y}")
+        self.root.minsize(self.px(560), self._min_height)
+        self.root.bind("<Configure>", self._on_configure)
 
     # --- small helpers ------------------------------------------------------------------------
 
     def px(self, value: float) -> int:
         return int(round(value * self.scale))
+
+    def _image(self, png: bytes):
+        """PNG bytes as an image of this window (not of whichever window came first)."""
+        return self.tk.PhotoImage(master=self.root, data=base64.b64encode(png))
 
     def _on_wheel(self, event) -> None:
         """One notch scrolls three lines. Windows and Tk 9 report a notch as 120 in `delta`;
@@ -577,6 +599,10 @@ class ResultWindow:
             except Exception:  # noqa: BLE001 - already fired or already gone
                 pass
         self._jobs.clear()
+        # the images go here, on the window's own thread: left to the garbage collector they
+        # may be dropped on another thread, where Tk refuses the call
+        self.images.clear()
+        self._emblem = self._emblem_small = self._placeholder = None
         self.root.destroy()
 
     def _later(self, milliseconds: int, call: Callable[[], None]) -> str:
@@ -653,7 +679,7 @@ class ResultWindow:
             return True
         if event == "thumbnail":
             path, data = payload
-            self.images[path] = self.tk.PhotoImage(data=base64.b64encode(data))
+            self.images[path] = self._image(data)
             return True
         if event == "done":
             self._waiting_text = None
@@ -717,15 +743,59 @@ class ResultWindow:
         canvas = self.canvas
         top = canvas.yview()[0]
         canvas.delete("all")
+        laid_out = canvas.winfo_width() > 1
         width = max(canvas.winfo_width(), self.px(320))
-        margin = self.px(16)
+        margin, gap = self.px(MARGIN), self.px(GAP)
         y = margin
         if self.failure is not None:
-            y = self._draw_message(margin, y, width - 2 * margin)
-        for card in self.cards if self.failure is None else ():
-            y = self._draw_card(card, margin, y, width - 2 * margin) + self.px(10)
-        canvas.configure(scrollregion=(0, 0, width, y + margin - self.px(10)))
+            y = self._draw_message(margin, y, width - 2 * margin) + gap
+        else:
+            for card in self.cards:
+                y = self._draw_card(card, margin, y, width - 2 * margin) + gap
+        content = y - gap + margin if y > margin else 0
+        canvas.configure(scrollregion=(0, 0, width, max(1, content)))
+        if laid_out:
+            self._show_scrollbar(content > self._fit_window(content))
         canvas.yview_moveto(top)
+
+    def _fit_window(self, content: int) -> int:
+        """Give the window the height its cards need, between one card and the cap, for as
+        long as the user has not chosen a height. Returns the room the cards have."""
+        if self._fit and self._zoomed():
+            self._fit = False
+        if not self._fit:
+            return self.canvas.winfo_height()
+        wanted = min(self._max_height, max(self._min_height, content + self._chrome))
+        if wanted != self._fit_height:
+            self._fit_height = wanted
+            self._fit_settled = False
+            self.root.geometry(f"{self.root.winfo_width()}x{wanted}")
+        return wanted - self._chrome
+
+    def _on_configure(self, event) -> None:
+        """Once the window has the height it was given, another height is the user's choice
+        (an edge dragged, the window maximised): from then on it is left alone."""
+        if event.widget is not self.root or not self._fit:
+            return
+        if event.height == self._fit_height:
+            self._fit_settled = True
+        elif self._fit_settled:
+            self._fit = False
+
+    def _zoomed(self) -> bool:
+        try:
+            return self.root.state() == "zoomed"
+        except Exception:  # noqa: BLE001 - a window system without that state
+            return False
+
+    def _show_scrollbar(self, show: bool) -> None:
+        if show == self._scroll_shown:
+            return
+        self._scroll_shown = show
+        if show:
+            self.scrollbar.pack(side="right", fill="y", before=self.canvas)
+        else:
+            self.scrollbar.pack_forget()
 
     def _text(self, x, y, text, font, fill, width=None) -> int:
         """Draw text with its top left corner at (x, y); returns the y below it."""
@@ -755,7 +825,7 @@ class ResultWindow:
 
     def _draw_card(self, card: Card, x: int, y: int, width: int) -> int:
         canvas = self.canvas
-        pad = self.px(14)
+        pad = self.px(CARD_PAD)
         thumb = self.px(THUMB)
         text_x = x + pad + thumb + self.px(16)
         text_w = x + width - pad - text_x
@@ -855,6 +925,10 @@ def _show_on_windows(root) -> None:
     show a window turned into "hide", and this one is started through a launcher whose own
     window must stay out of sight. Ask twice, by the frame's handle, and bring the window to
     the front."""
+    import sys
+
+    if sys.platform != "win32":
+        return
     try:
         import ctypes
 
@@ -864,7 +938,7 @@ def _show_on_windows(root) -> None:
         user32.ShowWindow(frame, 5)  # SW_SHOW; the first call may be swallowed
         user32.ShowWindow(frame, 5)
         user32.SetForegroundWindow(frame)
-    except Exception:  # noqa: BLE001 - not Windows: Tk has shown the window already
+    except Exception:  # noqa: BLE001 - Tk has shown the window already; this was the extra
         pass
 
 

@@ -285,6 +285,13 @@ def test_closing_the_window_stops_the_run_between_chunks(running, tmp_path, monk
 
 @pytest.fixture
 def screen():
+    """A screen the real window may be opened on. Never on macOS: the window is for Windows,
+    and Tk there took the whole test run down with a segmentation fault on a CI runner
+    (first manual run of the release workflow with these tests, 2026-11-28)."""
+    import sys
+
+    if sys.platform == "darwin":
+        pytest.skip("the window is not opened on macOS: Tk crashes there without a desktop")
     tkinter = pytest.importorskip("tkinter")
     try:
         probe = tkinter.Tk()
@@ -350,6 +357,70 @@ def test_the_window_shows_a_refusal_with_its_hint(screen, running, bear_jpg):
         )
         assert "WildID could not identify these photos" in drawn and "WildID Setup" in drawn
         assert str(view.copy_button.cget("state")) == "disabled"
+    finally:
+        view.close()
+
+
+def answers(paths: list[str]) -> dict:
+    results = [
+        {"path": p, "ok": True, "predictions": [prediction("Ursus arctos", "Brown Bear", 0.9)]}
+        for p in paths
+    ]
+    return {"model": "fake", "results": results}
+
+
+def test_the_window_is_as_tall_as_its_cards_need(screen):
+    # one photo is the usual right-click: a small window, not a large empty one
+    one = window.ResultWindow(paths=["/photos/one.jpg"], thumbnails=False)
+    many = window.ResultWindow(paths=[], thumbnails=False)
+    try:
+        one.start(work=False)
+        assert one.root.winfo_height() == one._min_height < one._max_height
+        one.feed("paths", ["/photos/one.jpg"])
+        one.feed("results", answers(["/photos/one.jpg"]))
+        one.feed("done")
+        pump(one, lambda: one.finished)
+        assert one._min_height <= one.root.winfo_height() < one._min_height + one.px(80)
+        assert not one.scrollbar.winfo_ismapped()  # nothing to scroll: no scrollbar
+        assert one._fit and one._fit_settled
+
+        paths = [f"/photos/{i:02d}.jpg" for i in range(12)]
+        many.start(work=False)
+        many.feed("paths", paths[:2])
+        pump(many, lambda: len(many.cards) == 2)
+        two = many.root.winfo_height()
+        assert one._min_height < two < many._max_height and not many.scrollbar.winfo_ismapped()
+        many.feed("paths", paths)
+        many.feed("results", answers(paths))
+        many.feed("done")
+        pump(many, lambda: many.finished)
+        assert many.root.winfo_height() == many._max_height  # grown to the cap, no further
+        assert many.scrollbar.winfo_ismapped()
+        region = [float(v) for v in str(many.canvas.cget("scrollregion")).split()]
+        assert region[3] > many.canvas.winfo_height()
+    finally:
+        one.close()
+        many.close()
+
+
+def test_a_height_the_user_chose_is_kept(screen):
+    view = window.ResultWindow(paths=[], thumbnails=False)
+    try:
+        view.start(work=False)
+        view.feed("paths", ["/photos/a.jpg"])
+        pump(view, lambda: len(view.cards) == 1)
+        assert view._fit and view._fit_settled
+        chosen = view._min_height + view.px(40)
+        view.root.geometry(f"{view.root.winfo_width()}x{chosen}")  # an edge dragged
+        pump(view, lambda: not view._fit)
+        assert not view._fit
+        paths = [f"/photos/{i:02d}.jpg" for i in range(8)]
+        view.feed("paths", paths)
+        view.feed("results", answers(paths))
+        view.feed("done")
+        pump(view, lambda: view.finished)
+        assert view.root.winfo_height() == chosen  # eight cards, and the window stayed
+        assert view.scrollbar.winfo_ismapped()
     finally:
         view.close()
 

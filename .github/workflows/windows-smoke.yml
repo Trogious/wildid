@@ -3,13 +3,19 @@
 # Started by hand only (Actions -> windows smoke -> Run workflow). It builds the installer as
 # release.yml does, then runs installer/windows/smoke/smoke.ps1 -FullCycle on the runner:
 # a silent install with the box for the command ticked (the default), the registry, what
-# Explorer offers for a photo, the command started for three photos at once (one window must
-# come of it), pictures of the window, an install with the box unticked, one with it ticked
-# again, and the uninstall. The runner has no model, so the window ends by saying what is
-# missing; a second picture shows it with made-up answers.
+# Explorer offers for a photo, the command started for three photos at once and then for one
+# (one window each time, no console window, and the server still there when the window is
+# closed), `wildid PATH --server`, pictures of the window, an install with the box unticked,
+# one with it ticked again, and the uninstall.
+#
+# The runner has no model. As it comes, the window therefore ends by saying what is missing,
+# and further pictures show it with made-up answers. With "models" ticked the default model
+# and the detector are downloaded first (about 5 GB) and the window ends with real answers,
+# worked out on the runner's processor.
 #
 # It creates no tag and no release, and nothing depends on it: release.yml is unchanged.
-# The pictures and installer logs are kept for one day as the artifact "windows-smoke".
+# The pictures, the lists of windows seen and the installer logs are kept for one day as the
+# artifact "windows-smoke".
 
 name: windows smoke
 
@@ -20,6 +26,10 @@ on:
         description: "uv version bundled into the installer (keep in step with release.yml)"
         type: string
         default: "0.11.32"
+      models:
+        description: "Download the default model and the detector first, for real answers (about 5 GB)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +54,10 @@ jobs:
         run: ./build.ps1 -UvVersion "${{ inputs.uv_version || '0.11.32' }}"
       - name: Install, check, look, reinstall, uninstall (smoke.ps1 -FullCycle)
         shell: pwsh
-        run: ./installer/windows/smoke/smoke.ps1 -FullCycle -Shots "$env:RUNNER_TEMP\wildid-smoke"
+        run: |
+          $extra = @{}
+          if ("${{ inputs.models }}" -eq "true") { $extra["Models"] = $true }
+          ./installer/windows/smoke/smoke.ps1 -FullCycle -Shots "$env:RUNNER_TEMP\wildid-smoke" @extra
       - uses: actions/upload-artifact@v7
         if: always()
         with:
