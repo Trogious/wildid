@@ -249,7 +249,7 @@ candidates; photos the engine flags get a "Review" mark with the reason.
 - It is one more client of the daemon above, with the settings the Lightroom plugin starts
   with: `bioclip-2`, the detector crop, review under a score of 0.5, no place list.
 - Nothing is saved. No keywords, no sidecars, no change to any file; "Copy results" puts a
-  table on the clipboard.
+  table on the clipboard, and the small icon after a name on a card copies that one name.
 - Windows starts the command once per selected file; wildid gathers the launches into one run
   and one window. Explorer offers the command for up to 100 selected files.
 - The window is as tall as its cards need: small for one photo, growing up to four cards,

@@ -421,6 +421,11 @@ on it as it stands.
       1100 inside the frame with the scrollbar and moved up to stay above the taskbar; a height
       given by SetWindowPos stuck through seven more results. Open: the drag by the mouse.*
 - [ ] "Copy results", then paste into a spreadsheet: one row per photo, five columns.
+- [ ] On a card, rest the pointer on the icon after the name: a hand and the hint "Copy the
+      name". Click it, then paste into a text field: that name alone, and the icon showed a
+      check mark with "Copied" for a moment. The icon after the scientific name copies that
+      one. *Added 2026-11-30 with the icons; their click and what it copies are in the
+      window's tests, the mouse on them is not.*
 - [ ] With Lightroom's server running, a right-click run uses that same server: "WildID:
       server status" shows one server and the model is not loaded a second time.
       *2026-11-28: one server process served the check script, the right-click runs and the

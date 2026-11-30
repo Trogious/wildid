@@ -41,6 +41,7 @@ RED = "#a3261d"
 
 # Sizes in pixels at 96 dpi; the window multiplies them by the display's scale.
 THUMB = 104  # the thumbnail tile
+ICON = 22  # the tile of the copy icon after a name; the glyph is 16 inside it, the rest is hit room
 CARD_PAD = 14  # between a card's edge and what is in it
 MARGIN = 16  # around the cards
 GAP = 10  # between two cards
@@ -50,6 +51,10 @@ SCREEN_ROOM = 120  # what a window at its tallest leaves of the screen's height
 TASKBAR = 56  # the window ends this far above the screen's lower edge
 
 WAITING, DONE, FAILED = "waiting", "done", "failed"
+
+COPIED_TEXT = "Copied"
+TITLE_TIP = "Copy the name"
+LATIN_TIP = "Copy the scientific name"
 
 COLLECTING_TEXT = "Collecting the selected photos…"
 STARTING_TEXT = "Starting the WildID engine…"
@@ -302,6 +307,37 @@ def placeholder_png(size: int, radius: int) -> bytes:
     return _png(tile)
 
 
+def copy_icon_png(size: int, colour: str, done: bool = False, room: int = 3) -> bytes:
+    """The copy icon shown after a name: two sheets, one over the other, or with `done` the
+    check mark that replaces it for a moment after a click. Drawn in `colour` on a 16-unit
+    grid with `room` units of transparent margin around it (a wider target to hit), four
+    times too large and reduced. The tile's hidden colour is the glyph's own, so that the
+    reduction does not darken the edges with the black of transparent pixels."""
+    from PIL import Image, ImageColor, ImageDraw
+
+    big = size * 4
+    unit = big / (16 + 2 * room)
+    o = room * unit
+    image = Image.new("RGBA", (big, big), ImageColor.getrgb(colour) + (0,))
+    draw = ImageDraw.Draw(image)
+    width = max(1, round(1.6 * unit))
+    if done:
+        points = [(2.5, 8.5), (6.5, 12.5), (13.5, 4)]
+        line = [(o + x * unit, o + y * unit) for x, y in points]
+        draw.line(line, fill=colour, width=width, joint="curve")
+        for x, y in (line[0], line[-1]):  # round line ends
+            r = width / 2
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=colour)
+    else:
+        radius = 2 * unit
+        back = (o + 1 * unit, o + 1 * unit, o + 10.5 * unit, o + 10.5 * unit)
+        front = (o + 5.5 * unit, o + 5.5 * unit, o + 15 * unit, o + 15 * unit)
+        draw.rounded_rectangle(back, radius, outline=colour, width=width)
+        # the sheet in front hides the one behind where they overlap: the card's colour
+        draw.rounded_rectangle(front, radius, fill=SURFACE, outline=colour, width=width)
+    return _png(image.resize((size, size), Image.Resampling.LANCZOS))
+
+
 def emblem_png(size: int) -> bytes:
     """The site's emblem (a small tree of taxa on a dark tile), drawn here so that no image
     file has to be shipped."""
@@ -458,6 +494,12 @@ class ResultWindow:
         self._redraw_job: str | None = None
         self._jobs: set[str] = set()  # timers still to fire; cancelled when the window closes
         self._closed = False
+        # the copy icons after the names: `copy:<card>:title` or `copy:<card>:latin`
+        self._hover: str | None = None  # the one under the pointer
+        self._copied: str | None = None  # the one clicked a moment ago
+        self._copied_serial = 0
+        self._tip: str | None = None  # the one whose hint is shown
+        self._icon_at: dict[str, tuple[int, int]] = {}  # where each one was drawn
 
         self._emblem = self._image(emblem_png(self.px(64)))
         try:
@@ -466,6 +508,18 @@ class ResultWindow:
             pass
         self._emblem_small = self._image(emblem_png(self.px(30)))
         self._placeholder = self._image(placeholder_png(self.px(THUMB), self.px(8)))
+        icon = self.px(ICON)
+        self._icons = {
+            "plain": self._image(copy_icon_png(icon, INK_2)),
+            "hover": self._image(copy_icon_png(icon, GREEN)),
+            "done": self._image(copy_icon_png(icon, GREEN, done=True)),
+        }
+        small = self.px(15)
+        self._button_icons = {
+            "copy": self._image(copy_icon_png(small, INK, room=0)),
+            "dim": self._image(copy_icon_png(small, LINE, room=0)),
+            "done": self._image(copy_icon_png(small, GREEN, done=True, room=0)),
+        }
 
         # --- header -------------------------------------------------------------------------
         header = tk.Frame(self.root, bg=SURFACE)
@@ -507,7 +561,13 @@ class ResultWindow:
         )
         self.close_button.pack(side="right")
         self.copy_button = ttk.Button(
-            foot, text="Copy results", style="Wildid.TButton", command=self.copy, state="disabled"
+            foot,
+            text="Copy results",
+            image=self._button_image("copy"),
+            compound="left",
+            style="Wildid.TButton",
+            command=self.copy,
+            state="disabled",
         )
         self.copy_button.pack(side="right", padx=(0, self.px(8)))
         self.footer = tk.Label(
@@ -532,6 +592,10 @@ class ResultWindow:
         self.canvas.pack(side="left", fill="both", expand=True)
         self.scrollbar.configure(command=self.canvas.yview)
         self.canvas.bind("<Configure>", lambda _e: self._schedule_redraw())
+        # bound to the tag, so every copy icon drawn from now on answers
+        self.canvas.tag_bind("copy", "<Enter>", self._on_icon_enter)
+        self.canvas.tag_bind("copy", "<Leave>", self._on_icon_leave)
+        self.canvas.tag_bind("copy", "<Button-1>", self._on_icon_click)
         for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.root.bind_all(sequence, self._on_wheel)
         self.root.bind("<Escape>", lambda _e: self.close())
@@ -571,6 +635,13 @@ class ResultWindow:
     def _image(self, png: bytes):
         """PNG bytes as an image of this window (not of whichever window came first)."""
         return self.tk.PhotoImage(master=self.root, data=base64.b64encode(png))
+
+    def _button_image(self, which: str):
+        """The glyph on "Copy results": the copy icon, dimmed while there is nothing to copy,
+        or the check mark just after a click."""
+        if which == "done":
+            return self._button_icons["done"]
+        return [self._button_icons["copy"], "disabled", self._button_icons["dim"]]
 
     def _on_wheel(self, event) -> None:
         """One notch scrolls three lines. Windows and Tk 9 report a notch as 120 in `delta`;
@@ -616,6 +687,8 @@ class ResultWindow:
         # the images go here, on the window's own thread: left to the garbage collector they
         # may be dropped on another thread, where Tk refuses the call
         self.images.clear()
+        self._icons.clear()
+        self._button_icons.clear()
         self._emblem = self._emblem_small = self._placeholder = None
         self.root.destroy()
 
@@ -637,8 +710,86 @@ class ResultWindow:
             return
         self.root.clipboard_clear()
         self.root.clipboard_append(results_as_text(self.cards))
-        self.copy_button.configure(text="Copied")
-        self._later(1500, lambda: self.copy_button.configure(text="Copy results"))
+        self.copy_button.configure(text=COPIED_TEXT, image=self._button_image("done"))
+        self._later(
+            1500,
+            lambda: self.copy_button.configure(
+                text="Copy results", image=self._button_image("copy")
+            ),
+        )
+
+    def copy_name(self, key: str) -> str:
+        """Put the name behind a copy icon on the clipboard (`copy:<card>:title` is the name
+        found, `copy:<card>:latin` the scientific name) and mark the icon as done for a
+        moment. Returns what was copied."""
+        _, index, which = key.split(":")
+        card = self.cards[int(index)]
+        text = card.title if which == "title" else card.latin
+        if not text:
+            return ""
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self._hide_tip()
+        self._copied = key
+        self._copied_serial += 1
+        serial = self._copied_serial
+        self._later(1500, lambda: self._clear_copied(serial))
+        self._schedule_redraw()
+        return text
+
+    def _clear_copied(self, serial: int) -> None:
+        if serial == self._copied_serial:  # no later click took the mark over
+            self._copied = None
+            self._schedule_redraw()
+
+    # --- the copy icons under the pointer ------------------------------------------------------
+
+    def _icon_under_pointer(self) -> str | None:
+        for item in self.canvas.find_withtag("current"):
+            for tag in self.canvas.gettags(item):
+                if tag.startswith("copy:"):
+                    return tag
+        return None
+
+    def _on_icon_enter(self, _event) -> None:
+        key = self._icon_under_pointer()
+        if key is None:
+            return
+        self._hover = key
+        self.canvas.configure(cursor="hand2")
+        self._paint_icon(key)
+        self._later(500, lambda: self._show_tip(key))
+
+    def _on_icon_leave(self, _event) -> None:
+        key, self._hover = self._hover, None
+        self.canvas.configure(cursor="")
+        self._hide_tip()
+        if key is not None:
+            self._paint_icon(key)
+
+    def _on_icon_click(self, _event) -> None:
+        key = self._icon_under_pointer()
+        if key is not None:
+            self.copy_name(key)
+
+    def _icon_image(self, key: str):
+        if self._copied == key:
+            return self._icons["done"]
+        return self._icons["hover" if self._hover == key else "plain"]
+
+    def _paint_icon(self, key: str) -> None:
+        self.canvas.itemconfigure(key, image=self._icon_image(key))
+
+    def _show_tip(self, key: str) -> None:
+        """The hint under an icon, once the pointer has rested on it."""
+        if self._hover != key or self._copied == key or key not in self._icon_at:
+            return
+        self._tip = key
+        self._draw_tip(key)
+
+    def _hide_tip(self) -> None:
+        self._tip = None
+        self.canvas.delete("tip")
 
     # --- events from the run -------------------------------------------------------------------
 
@@ -761,11 +912,14 @@ class ResultWindow:
         width = max(canvas.winfo_width(), self.px(320))
         margin, gap = self.px(MARGIN), self.px(GAP)
         y = margin
+        self._icon_at.clear()
         if self.failure is not None:
             y = self._draw_message(margin, y, width - 2 * margin) + gap
         else:
-            for card in self.cards:
-                y = self._draw_card(card, margin, y, width - 2 * margin) + gap
+            for index, card in enumerate(self.cards):
+                y = self._draw_card(card, index, margin, y, width - 2 * margin) + gap
+        if self._tip is not None and self._tip in self._icon_at:
+            self._draw_tip(self._tip)
         content = y - gap + margin if y > margin else 0
         canvas.configure(scrollregion=(0, 0, width, max(1, content)))
         if laid_out:
@@ -849,7 +1003,7 @@ class ResultWindow:
         self.canvas.tag_lower(tile)
         return bottom
 
-    def _draw_card(self, card: Card, x: int, y: int, width: int) -> int:
+    def _draw_card(self, card: Card, index: int, x: int, y: int, width: int) -> int:
         canvas = self.canvas
         pad = self.px(CARD_PAD)
         thumb = self.px(THUMB)
@@ -865,8 +1019,8 @@ class ResultWindow:
             cursor = self._text(text_x, cursor + self.px(4), "Could not be read", "title", RED)
             cursor = self._text(text_x, cursor + self.px(4), card.error, "body", INK, width=text_w)
         else:
-            cursor = self._text(text_x, cursor + self.px(4), card.title, "title", INK, width=text_w)
-            cursor = self._draw_latin(card, text_x, cursor + self.px(1), text_w)
+            cursor = self._draw_name(card, index, text_x, cursor + self.px(4), text_w)
+            cursor = self._draw_latin(card, index, text_x, cursor + self.px(1), text_w)
             if card.score is not None:
                 cursor = self._draw_score(card, text_x, cursor + self.px(10), text_w)
             elif card.review:
@@ -886,18 +1040,76 @@ class ResultWindow:
         canvas.create_image(x + pad, y + pad, anchor="nw", image=image)
         return bottom
 
-    def _draw_latin(self, card: Card, x: int, y: int, width: int) -> int:
-        """The scientific name in italics and, after it, the class it belongs to."""
+    def _draw_name(self, card: Card, index: int, x: int, y: int, width: int) -> int:
+        """The name found and, after it, the icon that copies it."""
+        if card.score is None:  # "No answer": nothing worth copying
+            return self._text(x, y, card.title, "title", INK, width=width)
+        room = self.px(ICON) + self.px(8)
+        bottom = self._text(x, y, card.title, "title", INK, width=width - room)
+        # after the name, or at the line's end when the name wraps
+        used = min(self.fonts["title"].measure(card.title), width - room)
+        line = self.fonts["title"].metrics("linespace")
+        key = f"copy:{index}:title"
+        after = self._draw_icon(key, x + used + self.px(8), y + (line - self.px(ICON)) // 2)
+        if self._copied == key:
+            self._draw_copied(after, y, line)
+        return bottom
+
+    def _draw_latin(self, card: Card, index: int, x: int, y: int, width: int) -> int:
+        """The scientific name in italics, the icon that copies it and, after that, the
+        class it belongs to; "Copied" takes the class's place for a moment."""
         group = card.group
         if not card.latin:
             return self._text(x, y, group, "small", INK_2, width=width) if group else y
-        bottom = self._text(x, y, card.latin, "latin", INK_2, width=width)
-        used = self.fonts["latin"].measure(card.latin)
-        tail = f"  ·  {group}"
-        if group and used + self.fonts["small"].measure(tail) <= width:
+        room = self.px(ICON) + self.px(8)
+        bottom = self._text(x, y, card.latin, "latin", INK_2, width=width - room)
+        used = min(self.fonts["latin"].measure(card.latin), width - room)
+        line = self.fonts["latin"].metrics("linespace")
+        key = f"copy:{index}:latin"
+        after = self._draw_icon(key, x + used + self.px(8), y + (line - self.px(ICON)) // 2)
+        tail = f"·  {group}"
+        if self._copied == key:
+            self._draw_copied(after, y, line)
+        elif group and after + self.fonts["small"].measure(tail) <= x + width:
             drop = self.fonts["latin"].metrics("ascent") - self.fonts["small"].metrics("ascent")
-            self._text(x + used, y + drop, tail, "small", INK_2)
+            self._text(after, y + drop, tail, "small", INK_2)
         return bottom
+
+    def _draw_icon(self, key: str, x: int, y: int) -> int:
+        """One copy icon with its top left corner at (x, y), in the state it is in (plain,
+        under the pointer, or just clicked), and its hint when that is up. Returns the x
+        after it."""
+        self._icon_at[key] = (x, y)
+        self.canvas.create_image(x, y, anchor="nw", image=self._icon_image(key), tags=("copy", key))
+        return x + self.px(ICON) + self.px(8)
+
+    def _draw_copied(self, x: int, y: int, line: int) -> None:
+        """The word after the icon that was just clicked, on the line of the name."""
+        drop = (line - self.fonts["chip"].metrics("linespace")) // 2
+        self._text(x, y + drop, COPIED_TEXT, "chip", GREEN)
+
+    def _draw_tip(self, key: str) -> None:
+        """A dark hint beside the icon or, where the window's width ends, under it (above it
+        where its height ends). Drawn last, over everything else."""
+        canvas = self.canvas
+        canvas.delete("tip")
+        x, y = self._icon_at[key]
+        icon, gap = self.px(ICON), self.px(6)
+        text = LATIN_TIP if key.endswith(":latin") else TITLE_TIP
+        font = self.fonts["small"]
+        w = font.measure(text) + self.px(16)
+        h = font.metrics("linespace") + self.px(8)
+        right_edge = canvas.winfo_width() - self.px(MARGIN)
+        left, top = x + icon + gap, y + (icon - h) // 2
+        if left + w > right_edge:
+            left = max(self.px(MARGIN), min(x + icon // 2 - w // 2, right_edge - w))
+            top = y + icon + self.px(4)
+            if top + h > canvas.canvasy(canvas.winfo_height()):
+                top = y - self.px(4) - h
+        self._rounded(left, top, left + w, top + h, self.px(6), fill=INK, outline="", tags="tip")
+        canvas.create_text(
+            left + w // 2, top + h // 2, text=text, font=font, fill=SURFACE, tags="tip"
+        )
 
     def _draw_score(self, card: Card, x: int, y: int, width: int) -> int:
         canvas = self.canvas

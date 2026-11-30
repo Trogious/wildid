@@ -82,10 +82,14 @@ taken over, and a queued path older than two minutes is dropped.
 has answered. One card per photo: thumbnail, the common name, the scientific name and class,
 the score as a bar and a number, a "Review" mark with its reason where the engine flags the
 photo, the next two candidates, and what the detector did. A file that could not be read
-says so on its own card. The status line counts what was identified, flagged and failed; the
-footer says what the run used and that nothing is saved. "Copy results" puts a tab-separated
-table on the clipboard. When the engine refuses (a model that was never downloaded), the
-window shows the engine's words and points to "WildID Setup" in the Start menu.
+says so on its own card. After the common name and after the scientific name sits a small
+copy icon (owner, 2026-11-30): a click puts that one name on the clipboard, for a keyword
+field or a caption, and the icon shows a check mark with "Copied" for a moment; the pointer
+resting on it shows what it copies. The status line counts what was identified, flagged and
+failed; the footer says what the run used and that nothing is saved. "Copy results" puts a
+tab-separated table on the clipboard. When the engine refuses (a model that was never
+downloaded), the window shows the engine's words and points to "WildID Setup" in the Start
+menu.
 
 The window is as tall as its cards need. One photo, the usual right-click, gives a small
 window a third of the way down the screen; more photos let it grow downwards, and where the
@@ -147,7 +151,8 @@ exit 2.
   server ran (an environment folder with only `pythonw.exe`, which uv refuses): Setup now
   clears such a folder before the sync (`installer/README.md`).
 - Not anywhere yet: a person's own right-click with the menu of Windows 11 in front of
-  them, 100 against 101 selected files, "Copy results" and the paste, a drag of the
-  window's edge, a run while Lightroom's server is up with its status dialog, a second
-  monitor. Those are the open boxes of section G of `docs/acceptance-lightroom.md`; what
-  ran where is in the three entries of 2026-11-28 in `docs/acceptance.md`.
+  them, 100 against 101 selected files, "Copy results" and the paste, the copy icons after
+  the names by the mouse (their click and what it copies are in the window's tests), a drag
+  of the window's edge, a run while Lightroom's server is up with its status dialog, a
+  second monitor. Those are the open boxes of section G of `docs/acceptance-lightroom.md`;
+  what ran where is in the three entries of 2026-11-28 in `docs/acceptance.md`.

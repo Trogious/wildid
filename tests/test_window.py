@@ -196,6 +196,21 @@ def test_the_emblem_and_the_placeholder_are_drawn_not_shipped():
     assert opened(window.placeholder_png(104, 8)).size == (104, 104)
 
 
+def test_the_copy_icon_and_its_check_mark_are_drawn_not_shipped():
+    icon = opened(window.copy_icon_png(22, window.INK_2))
+    assert icon.size == (22, 22) and icon.mode == "RGBA"
+    assert icon.getpixel((0, 0))[3] == 0 and icon.getpixel((21, 21))[3] == 0  # room to hit
+    inked = {pixel[:3] for pixel in icon.get_flattened_data() if pixel[3] > 128}
+    assert (75, 90, 81) in inked  # the sheets' outline in the text's grey
+    assert (255, 255, 255) in inked  # the sheet in front is filled with the card's colour
+    # no dark fringe from transparent pixels (the resampling's own undershoot is a few steps)
+    assert all(pixel[0] >= 60 for pixel in inked)
+    done = opened(window.copy_icon_png(22, window.GREEN, done=True))
+    marked = {pixel[:3] for pixel in done.get_flattened_data() if pixel[3] > 128}
+    assert (12, 95, 76) in marked and (255, 255, 255) not in marked
+    assert opened(window.copy_icon_png(15, window.INK, room=0)).size == (15, 15)
+
+
 # ----------------------------------------------------------------------------------------------
 # the run behind the window
 # ----------------------------------------------------------------------------------------------
@@ -300,6 +315,56 @@ def screen():
     probe.destroy()
 
 
+@pytest.fixture
+def clipboard_kept():
+    """The text the clipboard held before the one test that copies; the test puts it back
+    through its own window before closing it (`clipboard_kept(view.root)`), because the
+    tests run on a person's machine. Windows only, text only; anything else there is lost
+    to the test. Nothing but that window touches the clipboard in the process: Tk 9.0 on
+    Windows crashed with an access violation when a second Tk instance cleared the
+    clipboard after another window of the process had owned it (2026-11-30), which is also
+    why one test does all the copying."""
+    import sys
+
+    held = clipboard_text() if sys.platform == "win32" else None
+
+    def restore(root) -> None:
+        root.clipboard_clear()
+        if held:
+            root.clipboard_append(held)
+        root.update()
+
+    return restore
+
+
+def clipboard_text() -> str | None:
+    """The text on the Windows clipboard, read without taking the clipboard over."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+    cf_unicodetext = 13
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.GetClipboardData.restype = wintypes.HANDLE
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
+    if not user32.OpenClipboard(None):
+        return None
+    try:
+        handle = user32.GetClipboardData(cf_unicodetext)
+        if not handle:
+            return None
+        pointer = kernel32.GlobalLock(handle)
+        try:
+            return ctypes.wstring_at(pointer)
+        finally:
+            kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
+
+
 def pump(view: window.ResultWindow, until, timeout_s: float = 30.0) -> None:
     """Run the window's event loop until `until()` holds, then until it has drawn."""
     import time
@@ -314,7 +379,24 @@ def pump(view: window.ResultWindow, until, timeout_s: float = 30.0) -> None:
         time.sleep(0.02)
 
 
-def test_the_window_runs_shows_cards_and_copies(screen, running, tmp_path):
+def texts(view: window.ResultWindow) -> list[str]:
+    """Every piece of text on the canvas, in drawing order."""
+    canvas = view.canvas
+    return [canvas.itemcget(i, "text") for i in canvas.find_all() if canvas.type(i) == "text"]
+
+
+def copy_icons(view: window.ResultWindow) -> list[str]:
+    """The keys of the copy icons on the canvas, in drawing order."""
+    canvas = view.canvas
+    return [
+        tag
+        for item in canvas.find_withtag("copy")
+        for tag in canvas.gettags(item)
+        if tag.startswith("copy:")
+    ]
+
+
+def test_the_window_runs_shows_cards_and_copies(screen, running, tmp_path, clipboard_kept):
     running()
     paths = []
     for i, name in enumerate(("b.jpg", "a.png", "c.tif")):
@@ -333,12 +415,56 @@ def test_the_window_runs_shows_cards_and_copies(screen, running, tmp_path):
         assert "fake · detector crop off" in view.footer.cget("text")
         assert str(view.copy_button.cget("state")) == "normal"
         assert len(view.images) == 3  # a thumbnail for every readable file
-        drawn = [view.canvas.itemcget(i, "text") for i in view.canvas.find_all()
-                 if view.canvas.type(i) == "text"]  # fmt: skip
+        drawn = texts(view)
         assert "Brown bear" in drawn and "Could not be read" in drawn and "a.png" in drawn
+        # a copy icon after the name and after the scientific name of each card with an answer
+        expected = [f"copy:{i}:{which}" for i in range(3) for which in ("title", "latin")]
+        assert copy_icons(view) == expected
+        assert view.copy_name("copy:0:latin") == "Ursus arctos"
+        assert view.root.clipboard_get() == "Ursus arctos"
+        pump(view, lambda: window.COPIED_TEXT in texts(view))
+        assert window.COPIED_TEXT in texts(view)
+        assert view.copy_name("copy:1:title") == "Brown bear"
+        assert view.root.clipboard_get() == "Brown bear"
         view.copy()
         assert view.root.clipboard_get().splitlines()[1].startswith("b.jpg\tBrown bear\t")
+        assert view.copy_button.cget("text") == window.COPIED_TEXT
+
+        # the same window with cards of other kinds: no icon after "No answer", none on a
+        # file that failed, one where the scientific name is the only name
+        others = ["/p/named.jpg", "/p/latin-only.jpg", "/p/none.jpg", "/p/broken.jpg"]
+        results = [
+            dict(JAGUAR, path=others[0]),
+            dict(JAGUAR, path=others[1], predictions=[prediction("Naja nivea", None, 0.7)]),
+            {"path": others[2], "ok": True, "predictions": []},
+            {"path": others[3], "ok": False, "error": "truncated"},
+        ]
+        view.feed("paths", others)
+        view.feed("results", {"model": "fake", "results": results})
+        view.feed("done")
+        pump(view, lambda: "Jaguar" in texts(view))
+        assert copy_icons(view) == ["copy:0:title", "copy:0:latin", "copy:1:title"]
+        tail = "·  Mammalia"  # the class after the first card's scientific name
+        assert tail in texts(view)
+        assert view.copy_name("copy:0:latin") == "Panthera onca"
+        assert view.root.clipboard_get() == "Panthera onca"
+        pump(view, lambda: window.COPIED_TEXT in texts(view))
+        assert tail not in texts(view)  # "Copied" takes the class's place for a moment
+        pump(view, lambda: view._copied is None, timeout_s=5)
+        assert window.COPIED_TEXT not in texts(view) and tail in texts(view)
+        assert view.copy_name("copy:1:title") == "Naja nivea"
+        assert view.root.clipboard_get() == "Naja nivea"
+        # the hint, once the pointer has rested on an icon; not while the icon says "Copied"
+        view._hover = "copy:1:title"
+        view._show_tip("copy:1:title")
+        assert window.TITLE_TIP not in texts(view)
+        pump(view, lambda: view._copied is None, timeout_s=5)
+        view._show_tip("copy:1:title")
+        assert window.TITLE_TIP in texts(view)
+        view._hide_tip()
+        assert window.TITLE_TIP not in texts(view)
     finally:
+        clipboard_kept(view.root)  # what was on the clipboard before, back through this window
         view.close()
 
 
