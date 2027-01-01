@@ -48,9 +48,10 @@ is then shown at its own size. [`README.md`](README.md) says how to prepare a ca
 it is committed.
 
 The seven Lightroom pictures are the owner's, taken on the Mac on 2026-11-20 with Lightroom
-Classic 16.0 and WildID 0.3.2, and went in that day. The five of the Windows installation and
-the Identify dialog on Windows are the owner's too, taken on the Windows 11 PC on 2027-01-01
-with WildID 0.4.1, and went in that day: no placeholder is left.
+Classic 16.0 and WildID 0.3.2, and went in that day. The five of the Windows installation,
+the Identify dialog on Windows and the two of the right-click command are the owner's too,
+taken on the Windows 11 PC on 2027-01-01 with WildID 0.4.1, and went in that day: no
+placeholder is left.
 
 - [x] `lightroom-after-run.png`: the whole Lightroom Classic window after a run, with the
       WildID collection tree on the left and the Keyword List on the right. Photos you are
@@ -62,17 +63,13 @@ with WildID 0.4.1, and went in that day: no placeholder is left.
       installer's page is not in the picture, and the caption says what is shown.)*
 - [x] `win-installer-finish.png`: the installer's last page, with the setup wizard ticked.
       *(2027-01-01.)*
-- [ ] *(added 2026-11-28)* The Windows guide now describes the right-click command and its
-      result window in words only. A capture of that window on a real PC (one or two photos
-      identified, one of them marked "Review") would go under "Without Lightroom: right-click
-      a photo"; a capture of the installer page with the box for the command would go under
-      "Let it install". Both are optional. The steps are written from the installer script
-      and from what a Windows runner of GitHub showed (`docs/acceptance.md`, 2026-11-28).
-      The owner's PC ran the command through the shell the same day, so captures of the
-      window with real answers exist (the window alone, 125 % scaling: `box\twenty-final.png`
-      and `box\one-arw-warm-final.png` in the `-Shots` folder of that run), and one of the
-      installer's "Select Additional Tasks" page (`box\wizard-first-page.png`); nobody has
-      yet right-clicked in the menu of Windows 11 there.
+- [x] *(added 2026-11-28)* The Windows guide described the right-click command and its
+      result window in words only. *(2027-01-01: two captures of the owner's went in, under
+      a section of its own, "Windows only: identify from the right-click menu", which the
+      Windows download card and "How it works" now point to: `win-right-click-menu-item.png`,
+      Explorer's menu open on the entry, and `win-right-click-identify-result.png`, the window
+      after two photos, neither of them marked "Review". The capture of the installer page
+      with the box for the command stays optional and is not in.)*
 - [x] `win-wizard-questions.png`: the setup wizard with its questions answered. *(2027-01-01:
       the PC had a Hugging Face token already, so the wizard printed "already configured"
       instead of asking, and SpeciesNet was answered yes; the caption says so.)*

@@ -12,7 +12,7 @@ workflow changes is the site's own address (see Hosting).
 | `css/site.css` | The only stylesheet; light and dark theme follow the visitor's system |
 | `fonts/` | Newsreader 500 roman and italic (headings, species names), self-hosted; `OFL.txt` is its licence |
 | `img/og-image.png` | The 1200 × 630 image shown when a link to the site is shared |
-| `img/screenshots/` | Thirteen screenshots, all real: seven of Lightroom on a Mac (2026-11-20), five of the Windows installation and one of the Identify dialog on Windows (2027-01-01) |
+| `img/screenshots/` | Fifteen screenshots, all real: seven of Lightroom on a Mac (2026-11-20), five of the Windows installation, one of the Identify dialog on Windows and two of the right-click command in Explorer (2027-01-01) |
 | `README.md`, `TODO_WEBSITE.md` | Notes for whoever maintains the site: this file, and the checklist of what is still missing |
 
 ## Look at it
@@ -72,6 +72,8 @@ Opening `website/index.html` directly in a browser works too.
    | `lr-summary.png` | The summary message after a run |
    | `lr-results-panels.png` | Close-up after a run: Collections panel with the WildID tree, Keyword List with the WildID branch, Metadata panel on All Plug-in Metadata |
    | `lr-prefetch-dialog.png` | The "WildID: prefetch place list" dialog with a country typed in |
+   | `win-right-click-menu-item.png` | Explorer with photos selected and the right-click menu open on "Identify species with WildID" |
+   | `win-right-click-identify-result.png` | The result window of that command in front of Explorer, with a card per photo |
 
    The pictures differ from this list in a few places, noted in `TODO_WEBSITE.md`: the menu
    is File → Plug-in Extras, neither Identify dialog is at its defaults, the results picture

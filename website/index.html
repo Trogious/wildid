@@ -73,10 +73,10 @@
     <div class="os-grid">
       <article class="os-card">
         <h3><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 4h8v7.5H3zM13 4h8v7.5h-8zM3 12.5h8V20H3zM13 12.5h8V20h-8z"/></svg>Windows</h3>
-        <p>Installer with the Lightroom Classic plugin.</p>
+        <p>Installer with the Lightroom Classic plugin, and a right-click command in Windows Explorer.</p>
         <p class="meta">Windows 11, 64-bit · Lightroom Classic 15 or newer · NVIDIA GPU recommended</p>
         <p class="actions"><a class="btn btn-primary" href="https://github.com/Trogious/wildid/releases/latest">Download for Windows</a></p>
-        <p class="also"><a href="#windows-setup">Setup guide for Lightroom Classic</a></p>
+        <p class="also"><a href="#windows-setup">Setup guide for Lightroom Classic</a> · <a href="#windows-right-click">Right-click in Explorer</a></p>
       </article>
       <article class="os-card">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 18.5h19"/></svg>macOS</h3>
@@ -105,6 +105,7 @@
         <p>When you click Identify, the plugin passes the engine the file paths of the selected photos. For RAW files the engine reads the preview that the camera embedded in the file, so nothing is developed or converted. A PNG or TIFF has no such preview and is read in full, which usually takes longer. MegaDetector, an open animal detector, finds the animal and crops to it, which helps most with small and distant subjects. BioCLIP&nbsp;2 then compares the crop with the names of 867,455 taxa from the TreeOfLife-200M dataset and ranks them. If you give WildID a place, it only considers species that iNaturalist observers have recorded there, about 1,400 for Kenya.</p>
         <p>The best match becomes a keyword hierarchy of class, genus and species, with the common name stored as a synonym, and the photo is filed into the matching collection. WildID flags a photo for review when the best score is low, or when the answer without the place list falls outside that list. It never changes your photo files and it uploads nothing.</p>
         <p>The default model is BioCLIP&nbsp;2, published by researchers at the Imageomics Institute. BioCLIP&nbsp;2.5, a larger model from the same team, can be chosen for each run. WildID uses both exactly as published.</p>
+        <p>On Windows there is a third way in, without Lightroom: the installer adds <strong>Identify species with WildID</strong> to the right-click menu of photo files in Explorer, and a window shows the names. Nothing is written anywhere. <a href="#windows-right-click">What it shows</a>.</p>
       </div>
       <ol class="pipeline" aria-label="The steps of one identification">
         <li><span><b>Lightroom plugin</b>sends the file paths of the selected photos</span></li>
@@ -331,9 +332,17 @@
       <h3>Everyday use</h3>
       <p>You do not start anything by hand. The plugin starts the engine when you run Identify, and the engine stops by itself after 15 minutes without work, which frees the graphics card for other programs. <strong>WildID: server status…</strong> in the same menu shows whether it is running and lets you stop it at once.</p>
 
-      <h3 id="windows-right-click">Without Lightroom: right-click a photo</h3>
-      <p>In Windows Explorer, select one photo or several, right-click and choose <strong>Identify species with WildID</strong>. On Windows 11 the command is under <strong>Show more options</strong>. It is there for JPEG, PNG, TIFF and the RAW formats, unless you unticked its box during installation.</p>
+      <h3 id="windows-right-click">Windows only: identify from the right-click menu</h3>
+      <p>In Windows Explorer, select one photo or several, right-click and choose <strong>Identify species with WildID</strong>. On Windows 11 the command is under <strong>Show more options</strong>. It is there for JPEG, PNG, TIFF and the RAW formats, unless you unticked its box during installation. There is no such command on macOS.</p>
+      <figure class="shot">
+        <img src="img/screenshots/win-right-click-menu-item.png" width="921" height="1228" loading="lazy" decoding="async" alt="Windows Explorer with two RAW files selected and the right-click menu open; the entry Identify species with WildID is marked with an arrow">
+        <figcaption>The entry in Explorer&rsquo;s menu, here in the full menu that Windows&nbsp;11 shows under Show more options.</figcaption>
+      </figure>
       <p>A window opens and lists each photo with a thumbnail, the name found, its score and the next two candidates. Photos that deserve a second look carry a <strong>Review</strong> mark with the reason. The engine is the one Lightroom uses: it starts when it is needed, takes a little while to load the model the first time, and stops after 15 quiet minutes.</p>
+      <figure class="shot">
+        <img src="img/screenshots/win-right-click-identify-result.png" width="846" height="1201" loading="lazy" decoding="async" alt="The WildID window in front of Explorer after a run on two photos: a card for each with its thumbnail, the name found, the scientific name, the score bar and the next candidates">
+        <figcaption>Two photos identified, a Black-collared Hawk and a Jaguar: each card with its score, the next candidates, what the detector did, and a copy icon after each name.</figcaption>
+      </figure>
       <p>This is a quick look, not a catalog. A run uses BioCLIP&nbsp;2 with the animal detector and no place list, and nothing is saved: no keywords are written and no file is changed. <strong>Copy results</strong> puts the list on the clipboard, and the small icon after a name copies that one name, for a keyword or a caption. For place lists, keywords and collections, use the plugin in Lightroom. Explorer offers the command for up to 100 selected photos.</p>
 
       <h3>Updating and uninstalling</h3>
@@ -453,6 +462,7 @@
     <div class="prose">
       <h3>Everyday use</h3>
       <p>You do not start anything by hand. The plugin starts the engine when you run Identify, and the engine stops by itself after 15 minutes without work, which gives the memory back to your other programs. <strong>WildID: server status…</strong> in the same menu shows whether it is running and lets you stop it at once.</p>
+          <p>The <a href="#windows-right-click">right-click command</a> of the Windows version has no counterpart on macOS: on a Mac, WildID identifies photos from Lightroom and from the <a href="command-line.html">command line</a>.</p>
 
       <h3>Updating and uninstalling</h3>
       <p>To update, download the newer zip and run its <code>install.sh</code> the same way. It replaces the engine and the plugin together and keeps the downloaded models and place lists. Restart Lightroom afterwards.</p>
