@@ -27,7 +27,7 @@ return {
     LrSdkMinimumVersion = 15.0,
     LrToolkitIdentifier = 'dev.wildid.lightroom',
     LrPluginName = 'WildID',
-    LrPluginInfoUrl = 'https://github.com/Trogious/wildid',
+    LrPluginInfoUrl = 'https://wildid.swmud.net/',
     LrMetadataProvider = 'Metadata.lua',
     LrLibraryMenuItems = menuItems,
     LrExportMenuItems = menuItems,
