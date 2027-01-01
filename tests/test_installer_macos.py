@@ -75,10 +75,18 @@ def test_ci_runs_the_macos_jobs_on_a_tag_and_on_a_manual_run():
     triggers = workflow.split("\njobs:")[0]
     assert re.search(r"^  push:\s*\n\s+tags: \['v\*'\]", triggers, re.M), "the tag trigger"
     assert re.search(r"^  workflow_dispatch:", triggers, re.M), "the manual trigger"
-    # the macOS job and the two it waits for: a job-level `if:` on any of them would skip it
-    for job in ("lua-tests", "build-macos", "python-tests-macos"):
+    # the two jobs the macOS one waits for: a job-level `if:` on either would skip it
+    for job in ("lua-tests", "build-macos"):
         conditions = [line.strip() for line in _job(workflow, job) if re.match(r"    if:", line)]
         assert not conditions, f"{job} must run on every trigger, found {conditions}"
+    # The macOS job itself carries one condition, and only that one (owner, 2027-01-01, out of
+    # hosted minutes): it is skipped when the repository variable WILDID_RUNNER moves the
+    # workflow to the owner's self-hosted runner and no Mac is registered as one. With the
+    # variables unset, no trigger leaves it out.
+    conditions = [
+        line.strip() for line in _job(workflow, "python-tests-macos") if re.match(r"    if:", line)
+    ]
+    assert conditions == ["if: ${{ !vars.WILDID_RUNNER || vars.WILDID_MACOS_RUNNER }}"]
 
 
 def test_ci_installs_as_on_a_mac_without_homebrew_or_python():

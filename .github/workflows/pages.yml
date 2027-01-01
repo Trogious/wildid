@@ -14,6 +14,10 @@
 #   stage step replaces it with the address GitHub Pages reports, so a custom domain set in the
 #   Pages settings reaches every page with the next run, without editing the pages.
 # - website/README.md and website/TODO_WEBSITE.md are notes for maintainers and are not published.
+# - Self-hosted mode (owner, 2027-01-01, when the hosted minutes ran out): with the repository
+#   variable WILDID_RUNNER set to a runner label, the job runs on that runner, the owner's
+#   Windows 11 PC; its steps are bash, Git Bash there, and the runner's PATH holds Git's POSIX
+#   tools for the upload action's `sh` and `tar`. Unset the variable for GitHub's runners.
 
 name: website
 
@@ -37,7 +41,10 @@ jobs:
   deploy:
     name: publish website/ to GitHub Pages
     if: ${{ !github.event.repository.private }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.WILDID_RUNNER || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: read
       pages: write

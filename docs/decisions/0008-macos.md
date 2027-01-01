@@ -82,6 +82,12 @@ installer, V1–V11 plug-in checks), they mean that file. What is still open is 
    repository is billed at a higher rate for macOS runner minutes. The workflow has no switch
    that leaves it out, and `tests/test_installer_macos.py` fails if a condition is put on it
    or on a job it waits for.
+   *Amended 2027-01-01 (owner, out of hosted minutes):* with the repository variable
+   `WILDID_RUNNER` naming a self-hosted runner (the owner's Windows 11 PC), the macOS job is
+   skipped unless `WILDID_MACOS_RUNNER` names a Mac registered as a runner too, and the
+   release is published on the Windows runner's tests and builds alone; the test allows
+   exactly that one condition on the macOS job and still none on the jobs it waits for. With
+   the variables unset, the decision stands as confirmed.
 8. **Requirements state only what was measured (owner, 2026-11-15).** One Mac has been
    measured, the owner's MacBook Pro with an M5 Pro and 48 GB of memory, and no smaller one
    is available for a run. Wherever macOS requirements are stated (`README.md`, the zip's

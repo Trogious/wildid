@@ -102,7 +102,15 @@ for script in "$STAGE/install.sh" "$STAGE/uninstall.sh" "$STAGE/bin/wildid" \
 done
 
 # --- zip + checksum ----------------------------------------------------------------------------
-(cd "$PAYLOAD" && zip -r -q -X "$OUT/$NAME.zip" "$NAME")
+# Info-ZIP's zip is on macOS and Linux. Where it is missing (the owner's Windows PC as a
+# runner, in Git Bash) zipdir.py writes the same archive, the executable bits included.
+if command -v zip >/dev/null 2>&1; then
+    (cd "$PAYLOAD" && zip -r -q -X "$OUT/$NAME.zip" "$NAME")
+else
+    (cd "$PAYLOAD" && uv run --no-project python "$HERE/zipdir.py" "$OUT/$NAME.zip" "$NAME" \
+        --executable "$NAME/uv" "$NAME/install.sh" "$NAME/uninstall.sh" "$NAME/bin/wildid" \
+        "$NAME/bin/wildid-setup" "$NAME/bin/wildid-server-start")
+fi
 (cd "$OUT" && printf '%s  %s\n' "$(sha256_of "$NAME.zip")" "$NAME.zip" >SHA256SUMS.txt)
 echo "Download: $OUT/$NAME.zip"
 cat "$OUT/SHA256SUMS.txt"

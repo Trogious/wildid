@@ -182,6 +182,18 @@ the whole cache.
   version `pyproject.toml` says and uploads artifacts only unless `create_release` is ticked,
   which makes a *draft* release to publish by hand. `tests/test_release_workflow.py` runs the
   release step against a stand-in for `gh`, once per trigger.
+- Self-hosted mode (since 2027-01-01, when the owner's hosted minutes ran out): with the
+  repository variable `WILDID_RUNNER` set to the label of a self-hosted runner (`wildid-box`,
+  the owner's Windows 11 PC), every job of `release.yml` and of the website workflow runs on
+  that runner. The steps run there as on GitHub's machines: bash for every `run` step (Git
+  Bash on Windows), Python through uv, the Lua suites through lupa's Lua 5.1
+  (`lrplugin/tests/run_suites.py`), Inno Setup from Program Files or from the user's profile,
+  and `build.sh` writes the zip through `installer/macos/zipdir.py` where `zip` is missing.
+  The macOS smoke job is skipped unless `WILDID_MACOS_RUNNER` names a Mac registered as a
+  runner, so a release built that way stands on the Windows runner's tests and builds alone.
+  Unset the variable and everything is back on GitHub's runners. `windows-smoke.yml` is never
+  sent to the self-hosted runner: its full cycle installs and uninstalls WildID on the machine
+  it runs on. `tests/test_ci_self_hosted.py` keeps the steps runnable on both.
 
 ## Bumping the version by hand
 
