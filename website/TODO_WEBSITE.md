@@ -31,8 +31,9 @@ publishes nothing. Once, in this order:
 - [ ] **Downloads, Windows and macOS.** The download buttons point to
       `https://github.com/Trogious/wildid/releases/latest`. Confirm, or name another location.
       The link works once a release is published; a draft is not enough. Since 2026-11-15 a
-      pushed tag publishes the release itself, with both downloads. The repository has no
-      release yet.
+      pushed tag publishes the release itself, with both downloads, and releases exist since
+      2026-11-28 (v0.4.0, then v0.4.1 and v0.4.2), so the link works; the location itself is
+      still yours to confirm.
 - [ ] **Source code.** The links point to `https://github.com/Trogious/wildid`. Confirm. The
       repository is public since 2026-11-15.
 - [ ] **Problem reports.** "Report a problem" points to the repository's GitHub issues.
@@ -131,9 +132,11 @@ now"): no "coming soon" is left anywhere. Done that day:
 
 Still needed before a visitor can rely on it:
 
-- [ ] **A release with the Mac download.** The macOS buttons point to
-      `https://github.com/Trogious/wildid/releases/latest`, like the Windows ones. The
-      repository has no release yet, so nothing carries `WildID-<version>-macos-arm64.zip`.
+- [x] **A release with the Mac download.** The macOS buttons point to
+      `https://github.com/Trogious/wildid/releases/latest`, like the Windows ones. *(Every
+      release since v0.4.0 of 2026-11-28 carries `WildID-<version>-macos-arm64.zip`; the zip
+      of v0.4.2 was built on the owner's Windows PC as the runner and, like the ones before,
+      has not been installed on a Mac from a release.)*
 - [x] **The Lightroom steps on a Mac.** They were written from the code and from the Windows
       run. Nobody has seen them on a Mac yet (`docs/acceptance-macos.md`, section B): the
       plugin loading by itself from the `Modules` folder, the Identify dialog's memory line

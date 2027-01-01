@@ -2006,3 +2006,35 @@ closed from the screen while a watch was following it.
   the mouse; the status line counting up (the 20 answers came within 4 s); the three names
   against the plug-in's for the same photos; "WildID: server status" in Lightroom while a
   right-click run uses its server; the uninstall; a second monitor.
+
+## CI on the owner's Windows 11 PC as a self-hosted runner (2027-01-01)
+
+The owner, out of hosted GitHub Actions minutes, asked for a runner on this PC so that a
+pushed tag would still build and publish a release and the website would still publish. Set
+up and run the same day.
+
+- **The runner.** actions/runner 2.339.1, per user in the owner's profile, registered on the
+  repository as `wildid-windows-box` with the label `wildid-box`; started at logon by a
+  script in the Startup folder, not as a service (that needs an administrator). Its jobs get
+  the logon PATH plus Git's POSIX tools, for the `sh` and GNU `tar` the Pages upload action
+  calls. The repository variable `WILDID_RUNNER` is `wildid-box`; `WILDID_MACOS_RUNNER` is
+  unset. Fork pull-request workflows need approval for every outside contributor, although
+  no workflow runs on pull requests.
+- **The workflows** (`release.yml`, `pages.yml`) run on either kind of machine: bash for every
+  step, Python through uv (this PC's `python3` is the Store's stub), the eight Lua suites
+  through lupa's Lua 5.1 by `lrplugin/tests/run_suites.py`, Inno Setup from the user's
+  profile, the macOS zip written by `installer/macos/zipdir.py` where `zip` is missing (the
+  entries carry their Unix modes, 755 on the six executables and the folders, 644 elsewhere;
+  checked on a zip built here). The macOS smoke is skipped in this mode and the release
+  accepts that one skip; `tests/test_ci_self_hosted.py` and the amended macOS test keep it so.
+- **A manual dispatch of release.yml** on the runner, one job at a time: the Lua suites in
+  12 s, the engine tests in 91 s (ruff and the whole pytest suite, the window tests opening on
+  this screen), the Windows installer in 28 s, the macOS zip in 18 s; the macOS smoke and the
+  release job skipped, as a dispatch wants; both artifacts uploaded. **A dispatch of the
+  website workflow**: staged, uploaded and deployed from the runner; the site answered at its
+  address afterwards.
+- **The tag v0.4.2** (the plug-in's website address being the only change in the shipped code
+  since v0.4.1): the same four jobs green on the runner, the macOS smoke skipped, and the
+  release job published the release with `WildID-Setup-0.4.2.exe`,
+  `WildID-0.4.2-macos-arm64.zip` and one `SHA256SUMS.txt`, five minutes after the push. The
+  Mac download of this release was built here and has not been installed on a Mac.
