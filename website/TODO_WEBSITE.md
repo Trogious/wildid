@@ -47,17 +47,20 @@ is then shown at its own size. [`README.md`](README.md) says how to prepare a ca
 it is committed.
 
 The seven Lightroom pictures are the owner's, taken on the Mac on 2026-11-20 with Lightroom
-Classic 16.0 and WildID 0.3.2, and went in that day. The five of the Windows installation are
-still placeholders.
+Classic 16.0 and WildID 0.3.2, and went in that day. The five of the Windows installation and
+the Identify dialog on Windows are the owner's too, taken on the Windows 11 PC on 2027-01-01
+with WildID 0.4.1, and went in that day: no placeholder is left.
 
 - [x] `lightroom-after-run.png`: the whole Lightroom Classic window after a run, with the
       WildID collection tree on the left and the Keyword List on the right. Photos you are
       happy to publish. *(2026-11-20.)*
-- [ ] `win-smartscreen.png`: "Windows protected your PC" after More info, with Run anyway
-      visible.
-- [ ] `win-installer.png`: the installer on its Installing page, with the black download
-      window.
-- [ ] `win-installer-finish.png`: the installer's last page, with the setup wizard ticked.
+- [x] `win-smartscreen.png`: "Windows protected your PC" after More info, with Run anyway
+      visible. *(2027-01-01.)*
+- [x] `win-installer.png`: the installer on its Installing page, with the black download
+      window. *(2027-01-01: the black window alone, with the download in progress; the
+      installer's page is not in the picture, and the caption says what is shown.)*
+- [x] `win-installer-finish.png`: the installer's last page, with the setup wizard ticked.
+      *(2027-01-01.)*
 - [ ] *(added 2026-11-28)* The Windows guide now describes the right-click command and its
       result window in words only. A capture of that window on a real PC (one or two photos
       identified, one of them marked "Review") would go under "Without Lightroom: right-click
@@ -69,16 +72,25 @@ still placeholders.
       and `box\one-arw-warm-final.png` in the `-Shots` folder of that run), and one of the
       installer's "Select Additional Tasks" page (`box\wizard-first-page.png`); nobody has
       yet right-clicked in the menu of Windows 11 there.
-- [ ] `win-wizard-questions.png`: the setup wizard with its questions answered.
-- [ ] `win-wizard-done.png`: the setup wizard at "Setup complete".
+- [x] `win-wizard-questions.png`: the setup wizard with its questions answered. *(2027-01-01:
+      the PC had a Hugging Face token already, so the wizard printed "already configured"
+      instead of asking, and SpeciesNet was answered yes; the caption says so.)*
+- [x] `win-wizard-done.png`: the setup wizard at "Setup complete". *(2027-01-01: the models
+      were in the cache already, so the download lines say "in cache"; the offline check and
+      "Setup complete" are there.)*
 - [x] `lr-plugin-manager.png`: the Plug-in Manager with WildID installed and running.
       *(2026-11-20; the account name in the path is blanked.)*
 - [x] `lr-menu.png`: the Library menu at Plug-in Extras, showing the five WildID entries.
       *(2026-11-20: the picture shows File → Plug-in Extras, which holds the same entries;
       caption and alt text say so.)*
-- [x] `lr-identify-dialog.png`: the Identify dialog with default settings. *(2026-11-20: not
+- [x] `lr-identify-dialog-mac.png`: the Identify dialog with default settings. *(2026-11-20: not
       the defaults. The second opinion is ticked and "Review below score" reads 0.7, where
-      the text beside the picture gives the default, 0.5.)*
+      the text beside the picture gives the default, 0.5. Renamed from `lr-identify-dialog.png`
+      on 2027-01-01, when the Windows twin below came in; the guide shows both.)*
+- [x] `lr-identify-dialog-win.png`: the same dialog on Windows. *(2027-01-01: not the defaults
+      either. BioCLIP 2.5 is chosen, both models are kept loaded, the candidates come from a
+      prefetched place and the second opinion is ticked; the caption says so and names the
+      defaults.)*
 - [x] `lr-summary.png`: the summary after a run. *(2026-11-20.)*
 - [x] `lr-results-panels.png`: a close-up of Collections, Keyword List and Metadata after a
       run. *(2026-11-20: the whole window, with the collection tree and the Keyword List

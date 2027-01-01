@@ -194,7 +194,7 @@
         <p>WildID is not code-signed yet, so Windows does not know the publisher. When you start the installer, a blue window says &ldquo;Windows protected your PC&rdquo;. Click <strong>More info</strong>, then <strong>Run anyway</strong>. Your browser may also ask whether you want to keep the file when the download finishes.</p>
         <p>The installer does not ask for administrator rights. It installs for your Windows account only, into <code>%LOCALAPPDATA%\Programs\WildID</code>.</p>
         <figure class="shot">
-          <img src="img/screenshots/win-smartscreen.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The Windows SmartScreen window with More info opened and the Run anyway button">
+          <img src="img/screenshots/win-smartscreen.png" width="537" height="504" loading="lazy" decoding="async" alt="The Windows SmartScreen window with More info opened and the Run anyway button">
           <figcaption>Click More info, then Run anyway.</figcaption>
         </figure>
       </li>
@@ -204,12 +204,12 @@
         <p>The installer first offers to add <strong>Identify species with WildID</strong> to the right-click menu of photo files. Keep the box ticked if you also want to <a href="#windows-right-click">identify photos from Windows Explorer</a>, and click <strong>Next</strong>.</p>
         <p>Click <strong>Install</strong>. The installer copies WildID and the Lightroom plugin, then downloads the software WildID runs on: Python and PyTorch, several GB in total. A black text window shows the progress of that download. Leave it alone until it closes by itself.</p>
         <figure class="shot">
-          <img src="img/screenshots/win-installer.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The WildID installer while it installs the Python environment, with the text window that shows the download progress">
-          <figcaption>The text window closes by itself when the download is complete.</figcaption>
+          <img src="img/screenshots/win-installer.png" width="778" height="494" loading="lazy" decoding="async" alt="The black text window that shows the download progress while the installer installs the Python environment">
+          <figcaption>The text window during the download. It closes by itself when the download is complete.</figcaption>
         </figure>
         <p>On the last page keep <strong>Run the WildID setup wizard now</strong> ticked and click <strong>Finish</strong>.</p>
         <figure class="shot">
-          <img src="img/screenshots/win-installer-finish.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The last page of the WildID installer with the option Run the WildID setup wizard now ticked">
+          <img src="img/screenshots/win-installer-finish.png" width="641" height="496" loading="lazy" decoding="async" alt="The last page of the WildID installer with the option Run the WildID setup wizard now ticked">
           <figcaption>Keep the setup wizard ticked.</figcaption>
         </figure>
       </li>
@@ -225,13 +225,13 @@
           <div><dt>Species list for a destination</dt><dd>Press <kbd>Enter</kbd> for yes, then type the country where you took your photos, for example <code>Kenya</code>, and a region inside it if you want one. The question comes back so that you can add more countries. Answer <code>n</code> when you are done.</dd></div>
         </dl>
         <figure class="shot">
-          <img src="img/screenshots/win-wizard-questions.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The WildID setup wizard in a text window with its questions answered: token skipped, model all, crop stage yes, one destination country">
-          <figcaption>The wizard&rsquo;s questions with typical answers.</figcaption>
+          <img src="img/screenshots/win-wizard-questions.png" width="806" height="280" loading="lazy" decoding="async" alt="The WildID setup wizard in a text window with its questions answered: a token already configured, model all, crop stage yes, SpeciesNet yes, one destination country">
+          <figcaption>The wizard&rsquo;s questions answered: both models, the crop stage, SpeciesNet and one country. The token question is missing here because this computer already had a token.</figcaption>
         </figure>
         <p>The downloads start after the last answer. When they finish, the wizard tests itself with the network switched off and prints <strong>Setup complete</strong>. Press any key to close the window.</p>
         <figure class="shot">
-          <img src="img/screenshots/win-wizard-done.png" width="1600" height="1000" loading="lazy" decoding="async" alt="The WildID setup wizard after the downloads, showing the offline check and the line Setup complete">
-          <figcaption>Setup complete.</figcaption>
+          <img src="img/screenshots/win-wizard-done.png" width="2122" height="822" loading="lazy" decoding="async" alt="The WildID setup wizard after the downloads, showing the offline check and the line Setup complete">
+          <figcaption>Setup complete. The models were already on this disk, so their lines say &ldquo;in cache&rdquo; and the downloads took no time.</figcaption>
         </figure>
         <p>To run the wizard again later, for another model or another country, open the Start menu and choose <strong>WildID Setup</strong>.</p>
 
@@ -280,8 +280,12 @@
           <div><dt>Dry run</dt><dd>Counts what would happen without writing anything into the catalog.</dd></div>
         </dl>
         <figure class="shot">
-          <img src="img/screenshots/lr-identify-dialog.png" width="1159" height="682" loading="lazy" decoding="async" alt="The WildID identify dialog in Lightroom Classic on a Mac, with the model choice, the candidates menu, the crop option and the collection set">
-          <figcaption>The Identify dialog on a Mac. On Windows the model lines give graphics memory instead, and the line below them names the graphics card.</figcaption>
+          <img src="img/screenshots/lr-identify-dialog-win.png" width="770" height="470" loading="lazy" decoding="async" alt="The WildID identify dialog in Lightroom Classic on Windows, with the model choice, the graphics card line, the candidates menu set to a prefetched place, the crop and second-opinion options and the collection set">
+          <figcaption>The Identify dialog on Windows. The model lines give the graphics memory each model needs, and the line below them names the graphics card. This one is set up for a trip: BioCLIP&nbsp;2.5, both models kept loaded, a prefetched place and the SpeciesNet second opinion. The defaults are BioCLIP&nbsp;2, the full TreeOfLife and the crop alone.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="img/screenshots/lr-identify-dialog-mac.png" width="1159" height="682" loading="lazy" decoding="async" alt="The WildID identify dialog in Lightroom Classic on a Mac, with the model choice, the unified memory line, the candidates menu, the crop option and the collection set">
+          <figcaption>The same dialog on a Mac. The model lines give the share of the Mac&rsquo;s unified memory each model needs, and the line below them reads &ldquo;Apple M5 Pro, unified memory: 40.2 GB usable&rdquo;. Here the second opinion is ticked and the review score reads 0.7, where the default is 0.5.</figcaption>
         </figure>
         <p>Click <strong>Identify</strong>. The first run of a session starts the engine and loads the model. That took about ten seconds on the test computer and can take longer on a slower disk. A progress bar in the top-left corner of Lightroom then counts through the photos. You can cancel at any time, and photos that were already processed keep their results.</p>
         <p>When the run ends, a summary tells you how many photos were identified, how many were flagged for review and how many failed.</p>

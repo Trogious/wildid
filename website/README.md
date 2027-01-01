@@ -12,7 +12,7 @@ workflow changes is the site's own address (see Hosting).
 | `css/site.css` | The only stylesheet; light and dark theme follow the visitor's system |
 | `fonts/` | Newsreader 500 roman and italic (headings, species names), self-hosted; `OFL.txt` is its licence |
 | `img/og-image.png` | The 1200 × 630 image shown when a link to the site is shared |
-| `img/screenshots/` | Twelve screenshots: the seven of Lightroom are real, taken on a Mac on 2026-11-20; the five of the Windows installation are placeholders until replaced (below) |
+| `img/screenshots/` | Thirteen screenshots, all real: seven of Lightroom on a Mac (2026-11-20), five of the Windows installation and one of the Identify dialog on Windows (2027-01-01) |
 | `README.md`, `TODO_WEBSITE.md` | Notes for whoever maintains the site: this file, and the checklist of what is still missing |
 
 ## Look at it
@@ -41,10 +41,10 @@ Opening `website/index.html` directly in a browser works too.
    (`uv run python -c …` where `python` is not on the PATH.) Afterwards
    `grep -rn WILDID-SITE-URL website --include=*.html --include=*.xml --include=*.txt` must
    print nothing.
-2. **Screenshots.** Overwrite the placeholder PNGs in `img/screenshots/` with real ones under
-   the same file names. The seven Lightroom pictures are in since 2026-11-20; the five of the
-   Windows installation are still placeholders. Any size works, and the width should be at
-   least 1600 pixels for the two Lightroom overviews. In `index.html`, set the tag's `width`
+2. **Screenshots.** To replace a picture, overwrite the PNG in `img/screenshots/` under the
+   same file name. All thirteen are real: the seven Lightroom pictures since 2026-11-20, the
+   five of the Windows installation and the Windows Identify dialog since 2027-01-01. Any
+   size works, and the width should be at least 1600 pixels for the two Lightroom overviews. In `index.html`, set the tag's `width`
    and `height` to the picture's size in points, which is half its pixels for a capture from
    a Retina screen: a picture narrower than the text column is then shown at its own size,
    and a wider one is fitted to the column.
@@ -67,15 +67,19 @@ Opening `website/index.html` directly in a browser works too.
    | `win-wizard-done.png` | The same window at the end: the offline check and "Setup complete" |
    | `lr-plugin-manager.png` | File → Plug-in Manager with WildID selected, "Installed and running" |
    | `lr-menu.png` | Library → Plug-in Extras opened, the five WildID entries |
-   | `lr-identify-dialog.png` | The "WildID: identify species" dialog with default settings |
+   | `lr-identify-dialog-win.png` | The "WildID: identify species" dialog on Windows, with default settings |
+   | `lr-identify-dialog-mac.png` | The same dialog on a Mac |
    | `lr-summary.png` | The summary message after a run |
    | `lr-results-panels.png` | Close-up after a run: Collections panel with the WildID tree, Keyword List with the WildID branch, Metadata panel on All Plug-in Metadata |
    | `lr-prefetch-dialog.png` | The "WildID: prefetch place list" dialog with a country typed in |
 
-   The pictures of 2026-11-20 differ from this list in three places, noted in
-   `TODO_WEBSITE.md`: the menu is File → Plug-in Extras, the Identify dialog is not at its
-   defaults, and the results picture is a whole window with the Metadata panel closed. The
-   captions and alt texts in `index.html` describe what the pictures show.
+   The pictures differ from this list in a few places, noted in `TODO_WEBSITE.md`: the menu
+   is File → Plug-in Extras, neither Identify dialog is at its defaults, the results picture
+   is a whole window with the Metadata panel closed, the installer picture shows the text
+   window alone, and the wizard had a token already and SpeciesNet answered yes. The
+   captions and alt texts in `index.html` describe what the pictures show. The Windows
+   pictures were taken at 125 % display scaling, so their `width` and `height` in
+   `index.html` are the pixels divided by 1.25.
 
 3. **Links that assume the public repository.** The download buttons point to
    `https://github.com/Trogious/wildid/releases/latest`, "Source code" to the repository and
